@@ -76,5 +76,12 @@ return function(targetInstance, data, ctx, targetPath)
         end
     end
 
-    return { status = "success", matches = matches, count = matchCount, limitReached = (matchCount >= MAX_MATCHES) }
+    return {
+        status = "success",
+        result = {
+            matches = matches,
+            count = matchCount,
+            limitReached = (matchCount >= MAX_MATCHES),
+        },
+    }
 end

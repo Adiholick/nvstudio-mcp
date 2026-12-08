@@ -111,7 +111,9 @@ return function(targetInstance, data, ctx, targetPath)
     
     return { 
         status = "success", 
-        result = "Patch berhasil diterapkan pada '" .. targetInstance.Name .. "'. Perubahan diaplikasikan.",
-        affected_lines = affectedLines
+        result = {
+            message = "Patch berhasil diterapkan pada '" .. targetInstance.Name .. "'. Perubahan diaplikasikan.",
+            affected_lines = affectedLines,
+        },
     }
 end

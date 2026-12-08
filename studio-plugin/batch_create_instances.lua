@@ -81,35 +81,21 @@ return function(targetInstance: Instance?, data: any, ctx: any, targetPath: stri
         buildTreeNode(defaultParent, config.tree)
     end
 
-    -- 2. MODE FLAT ARRAY (Daftar Instance Terpisah)
+    -- 2. MODE FLAT ARRAY (Daftar Instance Terpisah — mendukung nested children juga!)
     local instancesArray = config.instances or config.items
     if instancesArray and type(instancesArray) == "table" then
         for idx, item in ipairs(instancesArray) do
             local parentInst = defaultParent
             if item.parent and ctx and ctx.getInstanceFromPath then
                 local resParent = ctx.getInstanceFromPath(item.parent)
-                if resParent then parentInst = resParent end
-            end
-
-            local className = item.className or item.ClassName
-            if className then
-                local ok, inst = pcall(function()
-                    local newObj = Instance.new(className)
-                    if item.name or item.Name then
-                        newObj.Name = tostring(item.name or item.Name)
-                    end
-                    newObj.Parent = parentInst
-                    return newObj
-                end)
-
-                if ok and inst then
-                    createdCount = createdCount + 1
-                    table.insert(createdList, inst:GetFullName())
-                    applyProps(inst, item.properties or item.Properties)
+                if resParent then
+                    parentInst = resParent
                 else
-                    table.insert(errors, string.format("Item #%d (%s) gagal dibuat: %s", idx, tostring(className), tostring(inst)))
+                    table.insert(errors, string.format("Item #%d: parent '%s' tidak ditemukan.", idx, tostring(item.parent)))
+                    continue
                 end
             end
+            buildTreeNode(parentInst, item)
         end
     end
 

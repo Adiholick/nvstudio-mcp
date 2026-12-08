@@ -1,15 +1,13 @@
---!strict
 -- ══════════════════════════════════════════════════════════════════════
 -- Skill Module: scan_vfx
--- Deskripsi: Memindai efek visual (ParticleEmitter, Beam, Trail, Light)
--- pada objek target di Roblox Studio dan mengubahnya menjadi tabel murni
+-- Memindai efek visual (ParticleEmitter, Beam, Trail, Light, Sound, Part)
+-- pada objek target dan mengubahnya menjadi tabel murni (serializer v2).
 -- ══════════════════════════════════════════════════════════════════════
 
 local HttpService = game:GetService("HttpService")
-local serializerMod = script.Parent:WaitForChild("nv_vfx_serializer")
-local Serializer = require(serializerMod)
+local Serializer = require(script.Parent:WaitForChild("nv_vfx_serializer"))
 
-local function detectCategory(name: string, data: any): string
+local function detectCategory(name: string): string
 	local lower = string.lower(name)
 	if lower:find("slash") or lower:find("blade") or lower:find("sword") or lower:find("cut") then
 		return "Slash"
@@ -46,7 +44,7 @@ return function(targetInstance: Instance?, data: any, ctx: any, targetPath: stri
 	end
 
 	local vfxName = parsedData.name or targetInstance.Name or "Unnamed_VFX"
-	local rawCat = parsedData.category or detectCategory(vfxName, parsedData)
+	local rawCat = parsedData.category or detectCategory(vfxName)
 	local category = "Ambient"
 	if type(rawCat) == "string" and #rawCat > 0 then
 		category = string.upper(string.sub(rawCat, 1, 1)) .. string.lower(string.sub(rawCat, 2))
@@ -56,16 +54,21 @@ return function(targetInstance: Instance?, data: any, ctx: any, targetPath: stri
 	local ok, serialized = pcall(function()
 		return Serializer.serialize(targetInstance)
 	end)
-
 	if not ok or not serialized then
 		return { status = "error", error = "Gagal memindai VFX: " .. tostring(serialized) }
 	end
 
-	if serialized.nodeCount == 0 or (serialized.stats.emitters == 0 and serialized.stats.beams == 0 and serialized.stats.trails == 0 and serialized.stats.lights == 0) then
+	local s = serialized.stats
+	if serialized.nodeCount == 0 or (s.emitters == 0 and s.beams == 0 and s.trails == 0 and s.lights == 0 and s.sounds == 0) then
 		return {
 			status = "error",
-			error = "Objek '" .. targetInstance.Name .. "' tidak memiliki komponen VFX (ParticleEmitter, Beam, Trail, atau Light)."
+			error = "Objek '" .. targetInstance.Name .. "' tidak memiliki komponen VFX (ParticleEmitter, Beam, Trail, Light, atau Sound).",
 		}
+	end
+
+	local integrity = Serializer.validate(serialized)
+	if integrity.corrupt then
+		return { status = "error", error = "Hasil scan tidak valid: " .. table.concat(integrity.issues, "; ") }
 	end
 
 	return {
@@ -78,8 +81,7 @@ return function(targetInstance: Instance?, data: any, ctx: any, targetPath: stri
 			stats = serialized.stats,
 			nodeCount = serialized.nodeCount,
 			rootClass = serialized.rootClass,
-			data = serialized
-		}
+			data = serialized,
+		},
 	}
 end
-

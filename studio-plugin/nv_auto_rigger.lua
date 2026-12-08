@@ -108,10 +108,12 @@ function AutoRigger.rigR6(model: Model): { [string]: any }
 
 	return {
 		status = "success",
-		rigType = "R6",
-		jointsCreated = #created,
-		jointNames = created,
-		rootPart = rootPart.Name
+		result = {
+			rigType = "R6",
+			jointsCreated = #created,
+			jointNames = created,
+			rootPart = rootPart.Name,
+		},
 	}
 end
 
@@ -188,10 +190,12 @@ function AutoRigger.rigR15(model: Model): { [string]: any }
 
 	return {
 		status = "success",
-		rigType = "R15",
-		jointsCreated = #created,
-		jointNames = created,
-		rootPart = rootPart.Name
+		result = {
+			rigType = "R15",
+			jointsCreated = #created,
+			jointNames = created,
+			rootPart = rootPart.Name,
+		},
 	}
 end
 
@@ -252,10 +256,12 @@ function AutoRigger.rigWeapon(characterModel: Model, weaponInstance: Instance, t
 
 	return {
 		status = "success",
-		attachedTo = limb.Name,
-		handleName = weaponHandle.Name,
-		weldedComponents = weldedCount,
-		message = string.format("Senjata '%s' berhasil dirig ke '%s' (%d part dilas)", weaponInstance.Name, limb.Name, weldedCount)
+		result = {
+			attachedTo = limb.Name,
+			handleName = weaponHandle.Name,
+			weldedComponents = weldedCount,
+			message = string.format("Senjata '%s' berhasil dirig ke '%s' (%d part dilas)", weaponInstance.Name, limb.Name, weldedCount),
+		},
 	}
 end
 
@@ -315,9 +321,11 @@ function AutoRigger.weldAssembly(container: Instance, primaryPart: BasePart?): {
 
 	return {
 		status = "success",
-		rootPart = rootPart.Name,
-		weldsCreated = weldsCreated,
-		message = string.format("Berhasil mengelas %d part ke Root '%s'", weldsCreated, rootPart.Name)
+		result = {
+			rootPart = rootPart.Name,
+			weldsCreated = weldsCreated,
+			message = string.format("Berhasil mengelas %d part ke Root '%s'", weldsCreated, rootPart.Name),
+		},
 	}
 end
 

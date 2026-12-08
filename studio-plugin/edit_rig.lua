@@ -30,6 +30,6 @@ return function(targetInstance: Instance?, data: any, ctx: any, targetPath: stri
 	local action = tostring(payload.action or "inspect")
 	local parameters = payload.parameters or payload
 
-	return Dispatcher.dispatch(targetInstance, action, parameters)
+	return Dispatcher.dispatch(targetInstance, action, parameters, ctx)
 end
 

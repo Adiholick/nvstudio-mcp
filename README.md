@@ -6,22 +6,22 @@ Sistem ini didesain menggunakan **Hybrid Architecture** yang memisahkan logika E
 
 ---
 
-## 🌟 Fitur Unggulan v2.4 (Animation, VFX & Rigging Suite)
+## 🌟 Fitur Unggulan v3.0 (Smart MCP + Animation Engine v3 + VFX Engine v2)
 
-- 🏗️ **NV-Rig Engine & Joint Kinematics (`inspect_rig`, `auto_rig`, `edit_rig_joint`, `weld_assembly`, `mirror_rig`)**:
-  - **Pure Headless Dispatcher**: Operasi rigging deterministik instan ($O(1)$) tanpa overhead render visual.
-  - **Hukum Non-Dislokasi Poros (*Non-Dislocation Law*)**: Menggeser/memutar titik engsel sendi di dunia nyata dengan kompensasi otomatis $C_1 = C_{1\text{old}} \times \text{diff}$ tanpa pernah mendislokasi part anak.
-  - **1-Click Auto-Rigging**: Membangun rig lengkap R6 (6 part), R15 (15 part), maupun penautan senjata (`WeaponGrip`) secara instan dengan auto-unanchor.
-  - **Bilateral X-Axis Mirroring & Assembly Welder**: Refleksi simetris sendi kiri $\leftrightarrow$ kanan dan pengelasan seluruh komponen armor/prop ke part jangkar utama.
-- 🏃 **NV-Animation Engine & Kinematics (`animate_character`, `solve_limb_ik`, `scrub_timeline`)**:
-  - **Human-like Motion Synthesis**: Menghasilkan animasi karakter berkualitas tinggi (Walk, Slash, Punch, Idle Breath) berbasis prinsip animasi alami (Anticipation, Follow-Through).
-  - **Interpolasi Kurva Halus**: Menggunakan kurva Cubic Bezier (`PoseEasingStyle.Cubic`) dan Quaternion SLERP 4D rotation interpolation bebas *Gimbal Lock*.
-  - **Analytical 2-Link LimbIK O(1)**: Penyelesaian sudut tekukan siku dan lutut menggunakan Hukum Cosinus sudut tertutup instan dan ekstensi SoftIK anti-snapping.
-  - **Official KeyframeSequence**: Animasi disimpan langsung ke instance resmi di `AnimSaves` karakter, bukan script loop runtime.
-- ✨ **NV-VFX Subsystem & Cross-Project Database (`scan_vfx`, `apply_vfx`, `list_vfx_database`, `delete_vfx`)**:
-  - **1:1 Pure Table Serializer**: Mengonversi `ParticleEmitter`, `Beam`, `Trail`, `Light`, dan `Attachment` menjadi tabel data murni JSON dengan relasi pointer yang aman.
-  - **Database Lintas-Proyek**: Pindai VFX di Project A dan pasang kembali di Project B dengan faktor skala ukuran opsional (`scale`). Dilengkapi 5 preset bawaan (*Cyan Slash*, *Solar Burst*, *Dragon Aura*, *Arcane Rune*, *Emerald Beam*).
-  - **Web Category Browser**: Tab antarmuka web modern dengan filter kategori, pencarian real-time, preview JSON, dan aksi 1-klik.
+- 🧠 **Smart MCP Intelligence Layer (`get_scene_context`, `undo_last`, `run_self_tests`, MCP Resources & Prompts)**:
+  - **Orientasi 1-Panggilan**: `get_scene_context` melaporkan mode Edit/Play, seleksi aktif, daftar rig beserta klip & status polusi C0, kontainer VFX, serta status Undo.
+  - **Undo Waypoint per Operasi AI**: Setiap operasi mutasi otomatis dibungkus `ChangeHistoryService:TryBeginRecording/FinishRecording` sehingga satu aksi AI = satu Ctrl+Z (atau `undo_last`).
+  - **Pre-Dispatch Schema Validation & Smart Path Suggestions**: Validasi argumen sebelum ke Studio dan saran nama child terdekat (Levenshtein) saat path salah ketik.
+  - **MCP Resources & Prompts**: Ekspos `nvstudio://joint-limits/R15`, `nvstudio://pose-library`, `nvstudio://vfx/catalog`, serta prompt workflow siap pakai.
+- 🏗️ **NV-Rig Engine & Joint Kinematics (`inspect_rig`, `auto_rig`, `edit_rig_joint`, `weld_assembly`, `mirror_rig`, `reset_rig_pose`)**:
+  - **Hukum Non-Dislokasi Poros**: Kompensasi otomatis $C_1 = C_{1\text{old}} \times \text{diff}$ dan pemulihan rest pose via `reset_rig_pose`.
+- 🏃 **NV-Animation Engine v3 (`animate_character`, `solve_limb_ik`, `list_animations`, `inspect_animation`, `edit_animation`, `preview_animation`, `scrub_timeline`)**:
+  - **Semantik `Pose.CFrame` = Delta `Motor6D.Transform`**: Bebas dislokasi dan non-destruktif terhadap `C0` rig.
+  - **17 Aksi Berbasis Fase + Custom Semantik**: Mendukung base `pose`, `ik_goal` per-keyframe di atas FK evaluator murni, `look_at`, `weight`, `mirror`, `plant_feet`, `overlap`, `breathing`, dan penyisipan otomatis keyframe untuk `vfx_events`.
+  - **ROM Clamp & Quality Report**: Penegakan batas sendi anatomis dan laporan terukur (`romViolations`, `footSliding`, `groundPenetration`, `maxAngularVelocityDegPerSec`).
+- ✨ **NV-VFX Engine v2 (`compose_vfx`, `tune_vfx`, `preview_vfx`, `lint_vfx`, `bind_vfx_to_animation`, `scan_vfx`, `apply_vfx`, `list_vfx_database`, `get_vfx_details`)**:
+  - **Concrete 5-Layer Composer**: 10 archetype VFX konkret di `ReplicatedStorage.VFX` (patuh Rule 11) dengan pustaka tekstur terverifikasi dan Attribute `EmitCount`/`EmitDelay`/`EmitDuration`.
+  - **Serializer v2 & Database Per-Item (`data/vfx/`)**: Mendukung `ParticleEmitter`, `Beam`, `Trail`, `Light`, `Sound`, `Part`/`MeshPart`, `Highlight`, `Attributes`, auto-tagging warna & budget partikel, write atomik, dan proteksi anti-data-korup.
 - ⚡ **Batch Instance Builder (`batch_create_instances`, `batch_set_properties`)**:
   - Membangun hierarki objek/UI bersarang puluhan tingkat secara instan dalam 1 putaran request (mengeliminasi 10–20 latency roundtrips).
   - Pembaruan properti massal secara atomik dengan dukungan penuh tipe data Roblox (`UDim`, `UDim2`, `Vector2`, `Vector3`, `NumberRange`, `Rect`, dll).

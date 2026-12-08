@@ -1,0 +1,146 @@
+[
+  {
+    "id": "preset-cyan-slash",
+    "name": "Cyan Horizon Slash",
+    "category": "Slash",
+    "tags": [
+      "sword",
+      "cyan",
+      "combat",
+      "slash",
+      "beam",
+      "beam-heavy"
+    ],
+    "description": "High-speed sharp cybernetic slash effect with dual-layer brightness beams.",
+    "author": "NVStudio",
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "nodeCount": 5,
+    "stats": {
+      "emitters": 0,
+      "beams": 2,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 0
+    },
+    "integrity": "ok",
+    "dominantColor": "cyan",
+    "estimatedPeakParticles": 0,
+    "uniqueTextures": 1
+  },
+  {
+    "id": "preset-solar-burst",
+    "name": "Solar Flare Burst",
+    "category": "Explosion",
+    "tags": [
+      "fire",
+      "orange",
+      "explosion",
+      "particles",
+      "burst",
+      "lit"
+    ],
+    "description": "Radial fiery shockwave burst with expanding sparks and heat glow.",
+    "author": "NVStudio",
+    "createdAt": "2026-01-01T00:00:01.000Z",
+    "nodeCount": 3,
+    "stats": {
+      "emitters": 1,
+      "beams": 0,
+      "trails": 0,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 0
+    },
+    "integrity": "ok",
+    "dominantColor": "orange",
+    "estimatedPeakParticles": 160,
+    "uniqueTextures": 1
+  },
+  {
+    "id": "preset-dragon-aura",
+    "name": "Azure Dragon Aura",
+    "category": "Aura",
+    "tags": [
+      "aura",
+      "magic",
+      "energy",
+      "cyan",
+      "blue"
+    ],
+    "description": "Swirling ethereal flame aura for boss phases, charging states, and powerups.",
+    "author": "NVStudio",
+    "createdAt": "2026-01-01T00:00:02.000Z",
+    "nodeCount": 2,
+    "stats": {
+      "emitters": 1,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 0
+    },
+    "integrity": "ok",
+    "dominantColor": "blue",
+    "estimatedPeakParticles": 49,
+    "uniqueTextures": 1
+  },
+  {
+    "id": "preset-arcane-rune",
+    "name": "Arcane Summoning Circle",
+    "category": "Magic",
+    "tags": [
+      "magic",
+      "spell",
+      "circle",
+      "rune",
+      "purple",
+      "lit"
+    ],
+    "description": "Luminous spinning arcane circle with floating magical motes.",
+    "author": "NVStudio",
+    "createdAt": "2026-01-01T00:00:03.000Z",
+    "nodeCount": 3,
+    "stats": {
+      "emitters": 1,
+      "beams": 0,
+      "trails": 0,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 0
+    },
+    "integrity": "ok",
+    "dominantColor": "purple",
+    "estimatedPeakParticles": 80,
+    "uniqueTextures": 1
+  },
+  {
+    "id": "preset-emerald-beam",
+    "name": "Emerald Laser Beam",
+    "category": "Beam",
+    "tags": [
+      "beam",
+      "laser",
+      "emerald",
+      "green",
+      "energy",
+      "beam-heavy"
+    ],
+    "description": "High-density focused energy beam with glowing outer edge.",
+    "author": "NVStudio",
+    "createdAt": "2026-01-01T00:00:04.000Z",
+    "nodeCount": 4,
+    "stats": {
+      "emitters": 0,
+      "beams": 1,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 0
+    },
+    "integrity": "ok",
+    "dominantColor": "green",
+    "estimatedPeakParticles": 0,
+    "uniqueTextures": 0
+  }
+]

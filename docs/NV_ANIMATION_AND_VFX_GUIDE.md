@@ -78,50 +78,51 @@ graph TD
 
 ---
 
-## 3. Tool Pembuatan Animasi (`animate_character`)
+## 3. Animation Engine v3 (`animate_character`, `list/inspect/edit/preview_animation`, `reset_rig_pose`)
 
-### A. Aksi Bawaan (Standard Presets)
-Panggil `animate_character` dengan parameter `action` yang didukung:
-- `"walk_cycle"`: Langkah kaki seimbang, bobbing vertikal torso, ayunan lengan berlawanan.
-- `"melee_slash"`: Fase wind-up (ancang-ancang belakang), percepatan tebasan menyilang, dan peredaman follow-through.
-- `"punch"`: Pukulan dorong ke depan dengan pemanfaatan LimbIK dan putaran bahu.
-- `"idle_breath"`: Siklus pernapasan dada naik-turun halus (0.04 stud) dengan jeda kepala.
+> [!IMPORTANT]
+> **Aturan Emas Semantik `Pose.CFrame` (v3):**
+> `Pose.CFrame` dipetakan langsung ke **`Motor6D.Transform`** (delta rotasi/translasi relatif terhadap `C0`/`C1`), **BUKAN** nilai `C0` absolut. Persamaan engine: `Part1.CFrame = Part0.CFrame * C0 * Transform * C1⁻¹`. Seluruh generator dan preview v3 menulis ke `Motor6D.Transform` sehingga `C0` rig tidak pernah tercemar. Jika rig lama sudah tercemar oleh v2.4.x, jalankan `reset_rig_pose`.
 
-### B. Format Payload Custom Action
-Jika Anda membutuhkan animasi kustom, gunakan `action: "custom"` dengan struktur `key_poses`:
+### A. 17 Aksi Bawaan (Phase-Based Recipes)
+Panggil `animate_character` dengan `action`:
+- **Locomotion & Idle (default `loop: true`)**: `"walk_cycle"`, `"run_cycle"`, `"idle_breath"`, `"crouch_idle"`, `"wave"`.
+- **Combat & One-Shot (default `loop: false`)**: `"melee_slash"`, `"heavy_slash"`, `"punch"`, `"kick"`, `"combo_3hit"`, `"jump"`, `"dash"`, `"dodge_roll"`, `"block"`, `"cast_spell"`, `"hit_reaction"`, `"death"`.
+- Parameter umum: `duration`, `intensity`, `speed`, `weight` (`"light"` | `"normal"` | `"heavy"`), `easing` (`"CubicV2"`, `"Linear"`, `"Elastic"`, `"Bounce"`, `"Constant"`), `ease_direction`, `loop`, `priority`, `mirror` (kidal), `plant_feet`, `overlap`, `breathing`, `limits_mode` (`"clamp"` | `"warn"` | `"off"`), `vfx_events: [{ time, marker_name, value }]`.
+
+### B. Alur Iterasi Berbasis Laporan Kualitas
+Setiap `animate_character` dan `edit_animation` mengembalikan objek `quality`:
+- `romViolations`: daftar pelanggaran batas sudut anatomis (siku +X `0..145°`, lutut -X `-135..0°`, leher yaw `±65°`).
+- `footSliding`: pergeseran horizontal kaki (stud) terhadap frame 0.
+- `groundPenetration`: tembus lantai (stud).
+- `maxAngularVelocityDegPerSec`: deteksi gerak terlalu cepat/patah.
+- Gunakan `inspect_animation`, `edit_animation` (`retime`, `scale_intensity`, `mirror`, `plant_feet`, `add_marker`, `splice_clips`), dan `preview_animation` untuk menyempurnakan klip secara terukur.
+
+### C. Format Payload Custom Action (Semantik)
+Selain sudut `angles`, setiap entri `key_poses` mendukung base `pose` (`guard`, `sword_ready`, `crouch`, `cast_ready`, `relaxed`, `t_pose`, `a_pose`), `ik_goal` (2-link analytical IK via FK), dan `look_at`:
 ```json
 {
   "target": "Workspace.Dummy",
   "action": "custom",
   "parameters": {
-    "duration": 1.2,
-    "easing": "CubicInOut",
+    "easing": "CubicV2",
     "loop": false,
-    "clipName": "CustomSpellCast"
+    "plant_feet": true,
+    "clipName": "CustomSpellCast",
+    "vfx_events": [{ "time": 0.5, "marker_name": "CastVFX", "value": "Emit" }]
   },
   "key_poses": [
-    {
-      "time": 0.0,
-      "poses": {
-        "Waist": { "angles": [0, 0, 0] },
-        "RightShoulder": { "angles": [10, 0, 5] }
-      }
-    },
+    { "time": 0.0, "pose": "cast_ready" },
     {
       "time": 0.5,
+      "pose": "cast_ready",
       "poses": {
-        "Waist": { "angles": [-15, 0, 0] },
-        "RightShoulder": { "angles": [120, 20, 0] },
-        "LeftShoulder": { "angles": [120, -20, 0] }
+        "Waist": { "angles": [10, 0, 0] },
+        "RightHand": { "ik_goal": [0.8, 0.6, -2.0], "space": "root" },
+        "Head": { "look_at": [0, 1.5, -10], "space": "root" }
       }
     },
-    {
-      "time": 1.2,
-      "poses": {
-        "Waist": { "angles": [0, 0, 0] },
-        "RightShoulder": { "angles": [10, 0, 5] }
-      }
-    }
+    { "time": 1.1, "pose": "cast_ready" }
   ]
 }
 ```
@@ -166,26 +167,32 @@ Roblox DataModel memiliki tipe data kompleks yang tidak dapat disimpan langsung 
 
 ---
 
-## 6. Alur Kerja VFX Lintas-Proyek (Scan $\rightarrow$ Database $\rightarrow$ Apply)
+## 6. VFX Engine v2 (Compose, Tune, Preview, Lint, Bind & DB v2)
+
+Selain alur lintas-proyek `scan_vfx` → `data/vfx/<id>.json` (per-item + `index.json`, auto-tag warna & budget) → `apply_vfx`, v3 menyediakan rangkaian authoring konkret:
+- **`compose_vfx`**: merakit template Instance konkret 5-layer di `ReplicatedStorage.VFX.<Category>` dari 10 archetype (`slash`, `impact_burst`, `aura`, `projectile`, `explosion`, `charge_up`, `shockwave_ring`, `beam_laser`, `heal`, `lightning`) lengkap dengan Attribute `EmitCount`/`EmitDelay`/`EmitDuration`.
+- **`tune_vfx`**: geser hue, ganti palet warna, ubah skala, intensitas, atau `TimeScale` tanpa membongkar hierarki.
+- **`preview_vfx`**: memicu burst sesuai `EmitCount`/`EmitDelay` dan menyalakan Beam/Trail/Light sementara lalu memulihkan state semula.
+- **`lint_vfx`**: menghitung estimasi puncak partikel aktif, cek Attachment Beam/Trail, parent ParticleEmitter, Light+Shadows, dan memberi skor 0–100.
+- **`bind_vfx_to_animation`**: memasang `KeyframeMarker` ke clip animasi dan menghasilkan `ModuleScript` binder tipis di `ReplicatedStorage.NV_VFXBinders` (patuh Rule 11: hanya `:Clone()`, `:Emit()`, dan `Debris`).
+- **`get_vfx_details`**: membaca ringkasan satu item database (layer, warna dominan, tekstur, budget).
 
 ```mermaid
 sequenceDiagram
     participant StudioA as Roblox Studio (Project A)
     participant Agent as AI Agent / MCP Server
-    participant DB as data/vfx-database.json
+    participant DB as data/vfx/index.json + <id>.json
     participant StudioB as Roblox Studio (Project B)
 
     StudioA->>Agent: scan_vfx(target: "Workspace.FireSpell")
-    Agent->>StudioA: nv_vfx_serializer.serialize()
-    StudioA-->>Agent: Data Murni (JSON-safe nodes)
-    Agent->>DB: saveVfx(item) [Kategori: "Explosion", ID: "vfx-xxxx"]
-
-    Note over Agent, DB: Efek tersimpan permanen di database MCP
+    Agent->>StudioA: nv_vfx_serializer v2 serialize() + validate()
+    StudioA-->>Agent: Data Murni v2 (array nodes, Attributes, Sound, Part)
+    Agent->>DB: saveVfx() [atomic write + auto-tag warna & budget]
 
     StudioB->>Agent: apply_vfx(vfx_id: "vfx-xxxx", target: "Workspace.Boss.RightHand", scale: 1.5)
     Agent->>DB: getVfx("vfx-xxxx")
-    Agent->>StudioB: nv_vfx_serializer.deserialize(data, target, scale: 1.5)
-    StudioB-->>Agent: Efek Visual Berhasil Dikonstruksi 1:1!
+    Agent->>StudioB: nv_vfx_serializer v2 deserialize(mount/template, scale: 1.5)
+    StudioB-->>Agent: Efek Visual Dikonstruksi + lint_vfx siap pakai!
 ```
 
 ---

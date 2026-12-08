@@ -1,5 +1,5 @@
 -- ══════════════════════════════════════════════════════════════════════
--- NVStudio MCP Plugin v2.4.3
+-- NVStudio MCP Plugin v3.0.0
 -- Arsitektur: Dual-Mode WebSocket Duplex (Port 3055/ws) + Fallback Long-Polling
 -- Plugin auto-connect saat dimuat via WebSocket native, dengan fallback otomatis
 -- ke HTTP stream jika WebSocket tidak tersedia di environment Roblox Studio ini.
@@ -7,6 +7,7 @@
 
 local HttpService    = game:GetService("HttpService")
 local LogService     = game:GetService("LogService")
+local ChangeHistoryService = game:GetService("ChangeHistoryService")
 
 -- URL Endpoints
 local BASE_URL       = "http://localhost:3055"
@@ -33,7 +34,18 @@ local ctx = {
 	recentLogs    = {},
 	HttpService   = HttpService,
 	studioId      = STUDIO_ID,
-	getInstanceFromPath = nil -- akan di-bind di bawah
+	getInstanceFromPath = nil, -- akan di-bind di bawah
+	lastWaypoint  = nil,       -- nama waypoint undo terakhir yang dibuat AI
+}
+
+-- Command yang memodifikasi DataModel dibungkus satu waypoint undo (Ctrl+Z per operasi AI)
+local MUTATING_COMMANDS = {
+	execute_luau = true, set_properties = true, create_instance = true, delete_instance = true,
+	batch_create_instances = true, batch_set_properties = true, generate_terrain = true,
+	insert_asset = true, update_script_source = true, patch_script_source = true,
+	rollback_script = true, scan_security = true, apply_vfx = true, animate_character = true,
+	edit_rig = true, solve_limb_ik = true, reset_rig_pose = true, edit_animation = true,
+	compose_vfx = true, tune_vfx = true, bind_vfx_to_animation = true,
 }
 local MAX_LOGS           = 50
 local isRunning          = false  -- apakah loop/koneksi aktif
@@ -203,6 +215,69 @@ end
 
 ctx.getInstanceFromPath = getInstanceFromPath
 
+-- ── Helper: Saran path terdekat saat target tidak ditemukan ──────────────────
+local function levenshtein(a, b)
+	local la, lb = #a, #b
+	if la == 0 then return lb end
+	if lb == 0 then return la end
+	local prev = {}
+	for j = 0, lb do prev[j] = j end
+	for i = 1, la do
+		local cur = { [0] = i }
+		local ca = string.byte(a, i)
+		for j = 1, lb do
+			local cost = (ca == string.byte(b, j)) and 0 or 1
+			cur[j] = math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+		end
+		prev = cur
+	end
+	return prev[lb]
+end
+
+local function describeMissingPath(pathString)
+	local parts = string.split(pathString, ".")
+	if parts[1] == "game" then table.remove(parts, 1) end
+	local current = game
+	local resolved = { "game" }
+	for idx, name in ipairs(parts) do
+		local found = nil
+		if current == game then
+			pcall(function() found = game:GetService(name) end)
+		end
+		found = found or current:FindFirstChild(name)
+		if not found then
+			local candidates = {}
+			local lowerName = string.lower(name)
+			for _, child in ipairs(current:GetChildren()) do
+				local lowerChild = string.lower(child.Name)
+				local score = levenshtein(lowerName, lowerChild)
+				if string.find(lowerChild, lowerName, 1, true) or string.find(lowerName, lowerChild, 1, true) then
+					score = math.min(score, 1)
+				end
+				table.insert(candidates, { name = child.Name, score = score })
+			end
+			table.sort(candidates, function(x, y) return x.score < y.score end)
+			local suggestions = {}
+			for i = 1, math.min(5, #candidates) do
+				if candidates[i].score <= math.max(3, math.floor(#name / 2)) then
+					table.insert(suggestions, table.concat(resolved, ".") .. "." .. candidates[i].name)
+				end
+			end
+			local msg = string.format("Target path tidak ditemukan: '%s'. Segmen '%s' (ke-%d) tidak ada di '%s'.",
+				pathString, name, idx, table.concat(resolved, "."))
+			if #suggestions > 0 then
+				msg ..= " Mungkin maksud Anda: " .. table.concat(suggestions, ", ")
+			else
+				msg ..= " Gunakan get_children / search_instance / get_scene_context untuk eksplorasi."
+			end
+			return msg
+		end
+		current = found
+		table.insert(resolved, name)
+	end
+	return "Target path tidak ditemukan: " .. tostring(pathString)
+end
+
 -- ── Proses Task dari Server ───────────────────────────────────────────────────
 local function processTask(taskData)
 	if not taskData or not taskData.id or not taskData.command then return nil end
@@ -216,13 +291,27 @@ local function processTask(taskData)
 		if taskData.target == "" or taskData.target == "nil" then
 			targetInstance = game
 		else
-			return { id = taskData.id, status = "error", error = "Target path tidak ditemukan: " .. tostring(taskData.target) }
+			local okDesc, desc = pcall(describeMissingPath, tostring(taskData.target))
+			return { id = taskData.id, status = "error", error = okDesc and desc or ("Target path tidak ditemukan: " .. tostring(taskData.target)) }
 		end
 	end
 
 	local skillFunc = skills[taskData.command]
 	if not skillFunc then
 		return { id = taskData.id, status = "error", error = "Command tidak dikenali: " .. taskData.command }
+	end
+
+	if type(skillFunc) ~= "function" then
+		return { id = taskData.id, status = "error", error = "'" .. taskData.command .. "' adalah modul library internal, bukan command." }
+	end
+
+	-- Undo waypoint: satu operasi AI = satu langkah Ctrl+Z
+	local recordingId = nil
+	if MUTATING_COMMANDS[taskData.command] then
+		local okRec, rid = pcall(function()
+			return ChangeHistoryService:TryBeginRecording("NV_" .. taskData.command, "NVStudio AI: " .. taskData.command)
+		end)
+		if okRec then recordingId = rid end
 	end
 
 	local ok, result = pcall(function()
@@ -234,7 +323,33 @@ local function processTask(taskData)
 	end
 	
 	result = result or { status = "success", result = "Eksekusi selesai (Tidak ada return value)" }
+	-- Defensive envelope normalizer: jika skill mengembalikan field di level atas tanpa key `result`,
+	-- bungkus ke dalam `result.result` agar tidak terbuang oleh response envelope (fix Bug #1).
+	if type(result) == "table" and result.status == "success" and result.result == nil then
+		local packed = {}
+		local hasFields = false
+		for k, v in pairs(result) do
+			if k ~= "id" and k ~= "status" and k ~= "error" and k ~= "rolledBack" then
+				packed[k] = v
+				hasFields = true
+			end
+		end
+		result.result = hasFields and packed or "Eksekusi selesai"
+	end
 	result.id = taskData.id
+
+	if recordingId then
+		local failed = (not ok) or result.status == "error"
+		local okFinish = pcall(function()
+			ChangeHistoryService:FinishRecording(recordingId,
+				failed and Enum.FinishRecordingOperation.Cancel or Enum.FinishRecordingOperation.Commit)
+		end)
+		if okFinish and not failed then
+			ctx.lastWaypoint = "NV_" .. taskData.command
+		elseif okFinish and failed then
+			result.rolledBack = true
+		end
+	end
 
 	if ui then
 		pcall(function()
@@ -251,30 +366,68 @@ local function processTask(taskData)
 end
 
 -- ── Helper: Sanitize result sebelum JSONEncode (Bug H) ─────────────────────────
-local function sanitizeForJson(val, depth)
+-- Catatan v3: versi lama memotong tabel di kedalaman > 5 menjadi tostring() ("table: 0x...")
+-- dan mengubah key array menjadi string, merusak data serializer VFX.
+local function isSequentialArray(t)
+	local n = #t
+	local count = 0
+	for _ in pairs(t) do
+		count += 1
+		if count > n then return false end
+	end
+	return count == n
+end
+
+local function sanitizeForJson(val, depth, seen)
 	depth = depth or 0
-	if depth > 5 then return tostring(val) end
+	seen = seen or {}
+	if depth > 64 then return "<max-depth>" end
 	local t = typeof(val)
-	if t == "string" or t == "number" or t == "boolean" then
+	if t == "nil" then
+		return nil
+	elseif t == "string" or t == "boolean" then
+		return val
+	elseif t == "number" then
+		if val ~= val or val == math.huge or val == -math.huge then return tostring(val) end
 		return val
 	elseif t == "Instance" then
 		return val:GetFullName()
 	elseif t == "Vector3" then
 		return { X = val.X, Y = val.Y, Z = val.Z }
+	elseif t == "Vector2" then
+		return { X = val.X, Y = val.Y }
 	elseif t == "CFrame" then
-		return { Position = { X = val.Position.X, Y = val.Position.Y, Z = val.Position.Z } }
+		local p = val.Position
+		local rx, ry, rz = val:ToOrientation()
+		return {
+			Position = { X = p.X, Y = p.Y, Z = p.Z },
+			OrientationDeg = { X = math.deg(rx), Y = math.deg(ry), Z = math.deg(rz) },
+			Components = { val:GetComponents() },
+		}
 	elseif t == "Color3" then
 		return { R = val.R, G = val.G, B = val.B }
+	elseif t == "EnumItem" then
+		return tostring(val)
 	elseif t == "table" then
+		if seen[val] then return "<cycle>" end
+		seen[val] = true
 		local sanitized = {}
-		for k, v in pairs(val) do
-			sanitized[tostring(k)] = sanitizeForJson(v, depth + 1)
+		if isSequentialArray(val) then
+			for i, v in ipairs(val) do
+				sanitized[i] = sanitizeForJson(v, depth + 1, seen)
+			end
+		else
+			for k, v in pairs(val) do
+				sanitized[tostring(k)] = sanitizeForJson(v, depth + 1, seen)
+			end
 		end
+		seen[val] = nil
 		return sanitized
 	else
 		return tostring(val)
 	end
 end
+ctx.sanitizeForJson = sanitizeForJson
 
 -- ── Kirim Respons ke Server (HTTP Fallback) (Bug H) ───────────────────────────
 local function sendResponse(taskId, resultData, attempt)

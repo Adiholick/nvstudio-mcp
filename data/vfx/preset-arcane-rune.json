@@ -1,0 +1,157 @@
+{
+  "id": "preset-arcane-rune",
+  "name": "Arcane Summoning Circle",
+  "category": "Magic",
+  "tags": [
+    "magic",
+    "spell",
+    "circle",
+    "rune",
+    "purple",
+    "lit"
+  ],
+  "description": "Luminous spinning arcane circle with floating magical motes.",
+  "author": "NVStudio",
+  "createdAt": "2026-01-01T00:00:03.000Z",
+  "nodeCount": 3,
+  "stats": {
+    "emitters": 1,
+    "beams": 0,
+    "trails": 0,
+    "lights": 1,
+    "sounds": 0,
+    "parts": 0
+  },
+  "integrity": "ok",
+  "dominantColor": "purple",
+  "estimatedPeakParticles": 80,
+  "uniqueTextures": 1,
+  "data": {
+    "version": 2,
+    "rootName": "ArcaneSummoningCircle",
+    "rootClass": "Folder",
+    "nodeCount": 3,
+    "stats": {
+      "emitters": 1,
+      "beams": 0,
+      "trails": 0,
+      "lights": 1
+    },
+    "nodes": [
+      {
+        "class": "Folder",
+        "name": "ArcaneSummoningCircle",
+        "properties": {
+          "Name": "ArcaneSummoningCircle"
+        }
+      },
+      {
+        "parent": 1,
+        "class": "ParticleEmitter",
+        "name": "MagicSparks",
+        "properties": {
+          "Name": "MagicSparks",
+          "Enabled": true,
+          "Rate": 40,
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              4
+            ]
+          },
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              2
+            ]
+          },
+          "LightEmission": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0.2,
+                0
+              ],
+              [
+                0.5,
+                0.6,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    0.8,
+                    0.2,
+                    1
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    0.4,
+                    0.8,
+                    1
+                  ]
+                }
+              ]
+            ]
+          },
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Texture": "rbxassetid://244221448"
+        }
+      },
+      {
+        "parent": 1,
+        "class": "PointLight",
+        "name": "RuneGlow",
+        "properties": {
+          "Name": "RuneGlow",
+          "Enabled": true,
+          "Brightness": 4,
+          "Range": 16,
+          "Color": {
+            "t": "Color3",
+            "v": [
+              0.7,
+              0.2,
+              1
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

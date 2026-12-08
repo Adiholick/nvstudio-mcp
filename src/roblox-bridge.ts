@@ -606,6 +606,9 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
             const db = getVfxDatabase();
             const item = db.getVfx(id);
             if (!item) return res.status(404).json({ error: 'VFX tidak ditemukan di database' });
+            if (item.integrity === 'corrupt') {
+                return res.status(422).json({ error: `VFX '${item.id}' korup dan tidak dapat diterapkan. Pindai ulang via scan_vfx.` });
+            }
             const targetPath = target || 'Workspace';
             const payload = JSON.stringify({ data: item.data, scale: scale || 1, enabled });
             const result = await addTaskToQueue('apply_vfx', targetPath, payload, { placeId, studioId });

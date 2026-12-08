@@ -1,94 +1,80 @@
---!strict
 -- ══════════════════════════════════════════════════════════════════════
--- Skill Module: scrub_timeline
--- Deskripsi: Headless Timeline Scrubbing & VFX Playhead Controller
--- Mengevaluasi pose rig dan memicu burst/scrub VFX pada timestamp spesifik (t)
--- secara deterministik langsung di Viewport Roblox Studio.
+-- Skill Module: scrub_timeline (v3)
+-- Scrubbing playhead animasi (dari clip tersimpan di AnimSaves atau resep)
+-- secara non-destruktif via Motor6D.Transform + pemicu burst VFX.
 -- ══════════════════════════════════════════════════════════════════════
 
 local HttpService = game:GetService("HttpService")
-local kinematicsMod = script.Parent:WaitForChild("nv_kinematics")
-local Kinematics = require(kinematicsMod)
-local curvesMod = script.Parent:WaitForChild("nv_curves")
-local Curves = require(curvesMod)
-local motionMod = script.Parent:WaitForChild("nv_motion_generator")
-local Motion = require(motionMod)
+local Dispatcher = require(script.Parent:WaitForChild("nv_anim_dispatcher"))
+local Motion = require(script.Parent:WaitForChild("nv_motion_generator"))
+local Recipes = require(script.Parent:WaitForChild("nv_motion_recipes"))
+local FK = require(script.Parent:WaitForChild("nv_fk"))
 
-return function(targetInstance: Instance?, data: any, ctx: any, targetPath: string?)
+return function(targetInstance, data, ctx, targetPath)
 	if not targetInstance then
 		return { status = "error", error = "Target instance untuk scrub_timeline tidak ditemukan: " .. tostring(targetPath) }
 	end
 
-	local payload: { [string]: any } = {}
+	local payload = {}
 	pcall(function()
-		if type(data) == "table" then payload = data
-		else payload = HttpService:JSONDecode(tostring(data)) end
+		payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
 	end)
 
 	local timePos = tonumber(payload.time) or 0.0
-	local action = payload.action or "melee_slash"
+	local clipName = payload.clip or payload.clipName
+	local action = payload.action
 	local emitVfx = payload.emit_vfx == true or payload.emit == true
 	local emitCount = tonumber(payload.emit_count) or 20
 
-	local rigInfo = Kinematics.inspectRig(targetInstance:IsA("Model") and targetInstance or targetInstance:FindFirstAncestorOfClass("Model") :: any)
-	local appliedMotors: { string } = {}
+	local rigInfo = Dispatcher.getRigInfo(targetInstance)
+	local motorsPosed = 0
+	local sourceLabel = "none"
+	local endEffectors = nil
 
-	-- 1. Scrub Rig Joint Poses jika target adalah Rig
 	if rigInfo then
-		local keyframes: { Motion.KeyframeData }
-		if action == "walk_cycle" then
-			keyframes = Motion.generateWalkCycle(rigInfo, payload.parameters)
-		elseif action == "punch" then
-			keyframes = Motion.generatePunch(rigInfo, payload.parameters)
-		elseif action == "idle" or action == "idle_breath" then
-			keyframes = Motion.generateIdle(rigInfo, payload.parameters)
-		else
-			keyframes = Motion.generateMeleeSlash(rigInfo, payload.parameters)
+		local keyframes = nil
+		local seq = Dispatcher.findClip(rigInfo, clipName)
+		if seq and (clipName or not action) then
+			keyframes = Dispatcher.readKeyframeSequence(rigInfo, seq)
+			sourceLabel = "clip:" .. seq.Name
+		elseif action then
+			keyframes = Recipes.generate(action, rigInfo, payload.parameters)
+			sourceLabel = "recipe:" .. tostring(action)
+		elseif seq then
+			keyframes = Dispatcher.readKeyframeSequence(rigInfo, seq)
+			sourceLabel = "clip:" .. seq.Name
 		end
 
-		if #keyframes > 0 then
-			table.sort(keyframes, function(a, b) return a.time < b.time end)
-			local totalDur = keyframes[#keyframes].time
-			local clampedTime = math.clamp(timePos, 0, totalDur)
-
-			-- Cari segmen [kA, kB]
-			local kA = keyframes[1]
-			local kB = keyframes[#keyframes]
-			for i = 1, #keyframes - 1 do
-				if clampedTime >= keyframes[i].time and clampedTime <= keyframes[i + 1].time then
-					kA = keyframes[i]
-					kB = keyframes[i + 1]
-					break
-				end
-			end
-
-			local segDur = kB.time - kA.time
-			local alpha = segDur > 1e-5 and ((clampedTime - kA.time) / segDur) or 0
-			local curvedAlpha = Curves.evaluate(payload.easing or "QuadInOut", alpha)
-
-			for motorName, cfA in pairs(kA.poses) do
-				local cfB = kB.poses[motorName] or cfA
-				local interpCF = Curves.slerp(cfA, cfB, curvedAlpha)
-				local m = rigInfo.motors[motorName]
-				if m then
-					pcall(function()
-						m.C0 = interpCF
-						table.insert(appliedMotors, motorName)
-					end)
+		if keyframes and #keyframes > 0 then
+			local sampled = Motion.sampleAtTime(keyframes, timePos, payload.easing)
+			motorsPosed = Dispatcher.applyTransforms(rigInfo, sampled)
+			local fk = FK.evaluate(rigInfo, sampled, rigInfo.rootPart.CFrame)
+			endEffectors = {}
+			local watch = rigInfo.isR15
+				and { "LeftHand", "RightHand", "LeftFoot", "RightFoot", "Head" }
+				or { "Left Arm", "Right Arm", "Left Leg", "Right Leg", "Head" }
+			for _, pName in ipairs(watch) do
+				if fk.parts[pName] then
+					local p = fk.parts[pName].Position
+					endEffectors[pName] = {
+						math.floor(p.X * 100 + 0.5) / 100,
+						math.floor(p.Y * 100 + 0.5) / 100,
+						math.floor(p.Z * 100 + 0.5) / 100,
+					}
 				end
 			end
 		end
 	end
 
-	-- 2. Scrub & Trigger VFX Emitters
+	-- Scrub & Trigger VFX Emitters
 	local emittersTriggered = 0
 	local beamsToggled = 0
-
-	local function checkVfx(inst: Instance)
+	local function checkVfx(inst)
 		if inst:IsA("ParticleEmitter") then
 			if emitVfx then
+				local cnt = tonumber(inst:GetAttribute("EmitCount")) or emitCount
 				pcall(function()
-					inst:Emit(emitCount)
+					inst:Emit(cnt)
 					emittersTriggered += 1
 				end)
 			end
@@ -111,12 +97,13 @@ return function(targetInstance: Instance?, data: any, ctx: any, targetPath: stri
 		status = "success",
 		result = {
 			time = timePos,
-			action = action,
-			motorsPosed = #appliedMotors,
+			source = sourceLabel,
+			motorsPosed = motorsPosed,
+			endEffectorsWorld = endEffectors,
 			emittersTriggered = emittersTriggered,
 			beamsToggled = beamsToggled,
-			message = string.format("Timeline di-scrub ke t=%.2fs (Pose: %d joint, VFX: %d emitter burst)", timePos, #appliedMotors, emittersTriggered)
-		}
+			message = string.format("Timeline di-scrub ke t=%.2fs (%s, %d joint via Transform, %d emitter burst)",
+				timePos, sourceLabel, motorsPosed, emittersTriggered),
+		},
 	}
 end
-

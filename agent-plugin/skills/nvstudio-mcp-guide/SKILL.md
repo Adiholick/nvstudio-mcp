@@ -68,16 +68,17 @@ Sebelum menulis skrip Luau atau menggunakan API/Service yang belum pasti nama pr
 - Jika hanya ingin mengubah sebagian baris kode tanpa menimpa seluruh file skrip, gunakan `patch_script_source` dengan parameter `search` dan `replacement`.
 - Untuk penggantian skrip utuh, gunakan `update_script_source` (otomatis dicek oleh AST Validator di Node.js untuk mencegah syntax error fatal).
 
-## Rigging, Animasi Karakter & Efek Visual (v2.4+)
+## Orientasi, Undo & Verifikasi Mandiri (v3.0)
+- **`get_scene_context`**: orientasi scene dalam 1 panggilan (mode Edit/Play, seleksi aktif, daftar rig + clip + status polusi C0, kontainer VFX, dan status Undo).
+- **`undo_last`**: setiap operasi mutasi otomatis dibungkus 1 waypoint `ChangeHistoryService`; panggil `undo_last` untuk Ctrl+Z satu langkah.
+- **`run_self_tests`**: jalankan suite self-test Luau otomatis langsung di Roblox Studio untuk memverifikasi engine animasi, IK, ROM, dan VFX serializer.
+- **MCP Resources & Prompts**: baca `nvstudio://joint-limits/R15`, `nvstudio://pose-library`, `nvstudio://vfx/catalog` atau gunakan prompt `animate_attack_with_vfx`, `build_skill_vfx`, `repair_rig`, `port_vfx_between_places`.
+
+## Rigging, Animasi Karakter & Efek Visual (v3.0)
 nvstudio-mcp dilengkapi dengan rangkaian modular tripartit:
 1. **NV-Rig Engine** (lihat skill `nvstudio-rig-engine`):
-   - Gunakan `inspect_rig` untuk diagnosa kesehatan sendi & anchor status.
-   - Gunakan `auto_rig` untuk membuat rig R6, R15, atau menautkan senjata (`Weapon`).
-   - Gunakan `edit_rig_joint` untuk memindahkan pivot tanpa dislokasi part anak.
-   - Gunakan `weld_assembly` untuk menyatukan armor/prop/kendaraan.
-2. **NV-Animation Engine** (lihat skill `nvstudio-animation-vfx`):
-   - Gunakan `animate_character` untuk membuat animasi resmi `KeyframeSequence` di `AnimSaves` (Walk, Slash, Punch, Idle).
-   - Gunakan `solve_limb_ik` untuk analytical 2-link LimbIK ke koordinat 3D.
-   - Gunakan `scrub_timeline` untuk scrubbing playhead waktu deterministik.
-3. **NV-VFX Subsystem** (lihat skill `nvstudio-animation-vfx`):
-   - Gunakan `scan_vfx` untuk memindai efek visual dan `apply_vfx` untuk merekonstruksinya dari database persisten.
+   - `inspect_rig`, `auto_rig`, `edit_rig_joint`, `weld_assembly`, `mirror_rig`, `reset_rig_pose`.
+2. **NV-Animation Engine v3** (lihat skill `nvstudio-animation-vfx`):
+   - `animate_character` (17 aksi + custom semantik dengan `ik_goal`/`look_at`/`pose`, ROM clamp, foot planting, quality report), `solve_limb_ik`, `list_animations`, `inspect_animation`, `edit_animation`, `preview_animation`, `scrub_timeline`.
+3. **NV-VFX Engine v2** (lihat skill `nvstudio-animation-vfx`):
+   - `compose_vfx` (10 archetype 5-layer konkret), `tune_vfx`, `preview_vfx`, `lint_vfx`, `bind_vfx_to_animation`, `scan_vfx`, `apply_vfx`, `list_vfx_database`, `get_vfx_details`, `delete_vfx`.

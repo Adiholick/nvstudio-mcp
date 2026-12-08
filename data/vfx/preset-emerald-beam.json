@@ -1,0 +1,164 @@
+{
+  "id": "preset-emerald-beam",
+  "name": "Emerald Laser Beam",
+  "category": "Beam",
+  "tags": [
+    "beam",
+    "laser",
+    "emerald",
+    "green",
+    "energy",
+    "beam-heavy"
+  ],
+  "description": "High-density focused energy beam with glowing outer edge.",
+  "author": "NVStudio",
+  "createdAt": "2026-01-01T00:00:04.000Z",
+  "nodeCount": 4,
+  "stats": {
+    "emitters": 0,
+    "beams": 1,
+    "trails": 0,
+    "lights": 0,
+    "sounds": 0,
+    "parts": 0
+  },
+  "integrity": "ok",
+  "dominantColor": "green",
+  "estimatedPeakParticles": 0,
+  "uniqueTextures": 0,
+  "data": {
+    "version": 2,
+    "rootName": "EmeraldLaserBeam",
+    "rootClass": "Folder",
+    "nodeCount": 4,
+    "stats": {
+      "emitters": 0,
+      "beams": 1,
+      "trails": 0,
+      "lights": 0
+    },
+    "nodes": [
+      {
+        "class": "Folder",
+        "name": "EmeraldLaserBeam",
+        "properties": {
+          "Name": "EmeraldLaserBeam"
+        }
+      },
+      {
+        "parent": 1,
+        "class": "Attachment",
+        "name": "Origin",
+        "properties": {
+          "Name": "Origin",
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "parent": 1,
+        "class": "Attachment",
+        "name": "Target",
+        "properties": {
+          "Name": "Target",
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              0,
+              -30,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "parent": 1,
+        "class": "Beam",
+        "name": "LaserCore",
+        "properties": {
+          "Name": "LaserCore",
+          "Enabled": true,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 2
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 3
+          },
+          "Brightness": 2500,
+          "LightEmission": 1,
+          "Width0": 1.5,
+          "Width1": 1.5,
+          "TextureSpeed": 8,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    0.2,
+                    1,
+                    0.4
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    0,
+                    0.8,
+                    0.2
+                  ]
+                }
+              ]
+            ]
+          },
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0.1,
+                0
+              ],
+              [
+                1,
+                0.1,
+                0
+              ]
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

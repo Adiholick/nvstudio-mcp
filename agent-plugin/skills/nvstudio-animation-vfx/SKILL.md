@@ -9,41 +9,16 @@ Panduan resmi untuk AI Agent dalam memanfaatkan kemampuan pembuatan animasi kara
 
 ---
 
-## 1. Pembuatan Animasi Karakter (`animate_character`)
+## 1. Pembuatan & Iterasi Animasi Karakter (v3)
 
-Gunakan tool `animate_character` untuk menghasilkan animasi yang halus (*smooth*) dengan kurva interpolasi Bezier, pelambatan *easing*, dan *LimbIK* analitis tanpa perlu menghitung sudut CFrame secara manual.
+> **Prinsip Emas v3:** `Pose.CFrame` = delta `Motor6D.Transform` (C0 rig tidak pernah dimodifikasi). Jika rig lama tercemar, panggil `reset_rig_pose`.
 
-### Parameter Utama:
-- `target`: Path ke Model karakter rig R6 atau R15 di Studio (contoh: `"Workspace.Dummy"`).
-- `action`: Jenis gerakan yang ingin disintesis:
-  - `"walk_cycle"`: Siklus berjalan seimbang dengan pergeseran berat badan dan ayunan tangan berlawanan.
-  - `"melee_slash"`: Serangan tebasan pedang dengan ancang-ancang (*wind-up*), *acceleration snap*, dan *follow-through*.
-  - `"punch"`: Pukulan terarah dengan pemanfaatan LimbIK ke sasaran dan putaran bahu.
-  - `"idle_breath"`: Pernapasan lembut dengan ritme naik-turun dada dan sedikit kemiringan kepala.
-  - `"custom"`: Pose kunci kustom yang disediakan di parameter `key_poses`.
-- `parameters` (opsional):
-  - `duration`: Durasi animasi dalam detik (contoh: `1.0`).
-  - `intensity`: Skala intensitas gerakan (contoh: `1.2`).
-  - `easing`: Jenis kurva interpolasi (`"QuadInOut"`, `"CubicInOut"`, `"BackOut"`, `"ElasticOut"`, dll).
-  - `loop`: Boolean apakah animasi berulang (default: `true` untuk walk/idle, `false` untuk serangan).
-  - `clipName`: Nama klip animasi di `AnimSaves`.
-
-### Contoh Pemanggilan Tool:
-```json
-{
-  "target": "Workspace.Dummy",
-  "action": "melee_slash",
-  "parameters": {
-    "duration": 0.8,
-    "intensity": 1.2,
-    "easing": "CubicInOut",
-    "loop": false,
-    "clipName": "KatanaSlash"
-  }
-}
-```
-
-Hasilnya akan secara otomatis terkompilasi menjadi `KeyframeSequence` resmi di dalam folder `AnimSaves` karakter pada Studio.
+### Tool Animasi Lengkap:
+- **`animate_character`**: 17 resep aksi (`walk_cycle`, `run_cycle`, `idle_breath`, `crouch_idle`, `melee_slash`, `heavy_slash`, `punch`, `kick`, `combo_3hit`, `jump`, `dash`, `dodge_roll`, `block`, `cast_spell`, `hit_reaction`, `death`, `wave`) + `custom` (mendukung base `pose`, `angles`, `ik_goal`, `look_at`, `vfx_events`, `weight`, `mirror`, `plant_feet`, `overlap`, `breathing`, `limits_mode`). Mengembalikan objek `quality` (pelanggaran ROM, foot sliding, ground penetration, kecepatan sudut).
+- **`list_animations`** & **`inspect_animation`**: daftar & baca balik klip `AnimSaves` sebagai JSON delta-angles + quality report.
+- **`edit_animation`**: `retime`, `scale_intensity`, `mirror`, `set_loop`, `set_priority`, `set_easing`, `add_marker`, `remove_marker`, `plant_feet`, `splice_clips` (gabung beberapa klip jadi combo).
+- **`preview_animation`** & **`scrub_timeline`**: evaluasi pose klip pada waktu `t` via `Motor6D.Transform` (non-destruktif) + posisi end-effector 3D.
+- **`reset_rig_pose`**: pulihkan C0/C1 rest dan kosongkan `Transform`.
 
 ### Kaidah Kinematika Manusiawi & Pencegahan Dislokasi (Human-Like Rules):
 Saat menyusun pose kunci (`custom`) atau memilih parameter aksi, Anda WAJIB mematuhi kaidah biomekanik alami:
@@ -120,15 +95,14 @@ Gunakan tool `scan_vfx` pada Project A untuk mengekstrak seluruh hierarki partik
 
 ---
 
-## 6. Terapkan Efek Visual di Proyek Lain (`apply_vfx`)
+## 6. Authoring, Tuning, Preview, Audit & Binding VFX (v2)
 
-Buka proyek baru (Project B), lalu panggil `apply_vfx` untuk menginstansiasi efek visual yang tersimpan dengan fidelitas 100%.
-
-### Parameter:
-- `vfx_id`: ID efek visual dari database (contoh: `"preset-cyan-slash"`).
-- `target`: Path objek tujuan di Studio (contoh: `"Workspace.Boss.RightHand"`).
-- `scale`: Skala ukuran efek (contoh: `1.5` untuk memperbesar 50%, `0.8` untuk mengecilkan 20%).
-- `enabled`: Boolean opsional untuk menyalakan/mematikan seluruh emitter saat pertama dibuat.
+- **`compose_vfx`**: bangun template Instance konkret 5-layer di `ReplicatedStorage.VFX.<Category>` dari 10 archetype (`slash`, `impact_burst`, `aura`, `projectile`, `explosion`, `charge_up`, `shockwave_ring`, `beam_laser`, `heal`, `lightning`) + `palette` + Attribute `EmitCount`/`EmitDelay`/`EmitDuration`.
+- **`tune_vfx`**: geser rona (`hue_shift_deg`), ganti `palette`, ubah `scale`, `intensity`, atau `time_scale` pada seluruh pohon VFX tanpa merakit ulang.
+- **`preview_vfx`**: picu burst menghormati `EmitCount`/`EmitDelay` dan nyalakan Beam/Trail/Light sementara lalu pulihkan otomatis.
+- **`lint_vfx`**: audit skor 0–100, estimasi puncak partikel, validitas Attachment & parent emitter, Light+Shadows.
+- **`bind_vfx_to_animation`**: sisipkan `KeyframeMarker` ke clip animasi + buat `ModuleScript` binder tipis di `ReplicatedStorage.NV_VFXBinders` (patuh Rule 11).
+- **`apply_vfx`** & **`get_vfx_details`**: pasang item dari database (`data/vfx/`, auto-tagged warna & budget) dalam mode `mount` (langsung aktif di BasePart/Attachment) atau `template` (ke Folder).
 
 ---
 

@@ -121,15 +121,17 @@ function Dispatcher.inspectRig(targetInstance: Instance): { [string]: any }
 
 	return {
 		status = "success",
-		modelName = model.Name,
-		rigType = rigType,
-		totalParts = totalParts,
-		totalJoints = #joints,
-		rootParts = rootCandidates,
-		hasCycle = hasCycle,
-		warnings = warnings,
-		joints = joints,
-		parts = parts
+		result = {
+			modelName = model.Name,
+			rigType = rigType,
+			totalParts = totalParts,
+			totalJoints = #joints,
+			rootParts = rootCandidates,
+			hasCycle = hasCycle,
+			warnings = warnings,
+			joints = joints,
+			parts = parts,
+		},
 	}
 end
 
@@ -138,7 +140,7 @@ function Dispatcher.createJoint(targetModel: Instance, params: { [string]: any }
 	local part0Name = params.part0
 	local part1Name = params.part1
 	local jointType = params.joint_type or "Motor6D"
-	local jointName = params.name
+	local jointName = params.joint_name or params.name
 
 	if not part0Name or not part1Name then
 		return { status = "error", error = "Parameter 'part0' dan 'part1' wajib disertakan." }
@@ -172,11 +174,13 @@ function Dispatcher.createJoint(targetModel: Instance, params: { [string]: any }
 
 	return {
 		status = "success",
-		jointName = joint.Name,
-		jointType = joint.ClassName,
-		part0 = part0.Name,
-		part1 = part1.Name,
-		message = string.format("Berhasil membuat %s '%s' antara '%s' dan '%s'", joint.ClassName, joint.Name, part0.Name, part1.Name)
+		result = {
+			jointName = joint.Name,
+			jointType = joint.ClassName,
+			part0 = part0.Name,
+			part1 = part1.Name,
+			message = string.format("Berhasil membuat %s '%s' antara '%s' dan '%s'", joint.ClassName, joint.Name, part0.Name, part1.Name),
+		},
 	}
 end
 
@@ -225,11 +229,13 @@ function Dispatcher.editPivot(targetModel: Instance, params: { [string]: any }):
 	local newPivot = JointMath.getJointWorldPosition(joint)
 	return {
 		status = "success",
-		jointName = joint.Name,
-		newPivotWorld = newPivot and { newPivot.X, newPivot.Y, newPivot.Z } or nil,
-		newC0 = { joint.C0:GetComponents() },
-		newC1 = { joint.C1:GetComponents() },
-		message = "Poros sendi '" .. joint.Name .. "' berhasil diperbarui tanpa dislokasi part."
+		result = {
+			jointName = joint.Name,
+			newPivotWorld = newPivot and { newPivot.X, newPivot.Y, newPivot.Z } or nil,
+			newC0 = { joint.C0:GetComponents() },
+			newC1 = { joint.C1:GetComponents() },
+			message = "Poros sendi '" .. joint.Name .. "' berhasil diperbarui tanpa dislokasi part.",
+		},
 	}
 end
 
@@ -264,16 +270,18 @@ function Dispatcher.mirrorJoints(targetModel: Instance, params: { [string]: any 
 
 	return {
 		status = "success",
-		sourceSide = sourceSide,
-		targetSide = targetSide,
-		mirroredCount = mirroredCount,
-		pairs = pairsProcessed,
-		message = string.format("Berhasil mencerminkan %d sendi dari %s ke %s", mirroredCount, sourceSide, targetSide)
+		result = {
+			sourceSide = sourceSide,
+			targetSide = targetSide,
+			mirroredCount = mirroredCount,
+			pairs = pairsProcessed,
+			message = string.format("Berhasil mencerminkan %d sendi dari %s ke %s", mirroredCount, sourceSide, targetSide),
+		},
 	}
 end
 
 -- ── 5. Router Eksekusi Utama (Modular Dispatcher) ─────────────────────────────
-function Dispatcher.dispatch(targetInstance: Instance, action: string, data: { [string]: any }): { [string]: any }
+function Dispatcher.dispatch(targetInstance: Instance, action: string, data: { [string]: any }, ctx: any?): { [string]: any }
 	if action == "inspect" then
 		return Dispatcher.inspectRig(targetInstance)
 	elseif action == "create_joint" or action == "create" then
@@ -282,6 +290,9 @@ function Dispatcher.dispatch(targetInstance: Instance, action: string, data: { [
 		data.joint_type = "Weld"
 		return Dispatcher.createJoint(targetInstance, data)
 	elseif action == "edit_pivot" or action == "edit" or action == "move_pivot" or action == "rotate_pivot" or action == "reset_pivot" or action == "align_joint" then
+		if action == "reset_pivot" then
+			data.reset = true
+		end
 		return Dispatcher.editPivot(targetInstance, data)
 	elseif action == "mirror" or action == "mirror_joints" then
 		return Dispatcher.mirrorJoints(targetInstance, data)
@@ -290,10 +301,30 @@ function Dispatcher.dispatch(targetInstance: Instance, action: string, data: { [
 	elseif action == "auto_rig_r15" or action == "rig_r15" then
 		return AutoRigger.rigR15(targetInstance:IsA("Model") and targetInstance or targetInstance:FindFirstAncestorOfClass("Model") :: any)
 	elseif action == "rig_weapon" or action == "attach_weapon" then
-		local weapon = data.weapon_path and game:GetService("HttpService") -- akan di-resolve oleh caller jika ada path
-		return AutoRigger.rigWeapon(targetInstance:IsA("Model") and targetInstance or targetInstance:FindFirstAncestorOfClass("Model") :: any, targetInstance, data.target_limb)
+		local weaponPath = data.weapon_target or data.weapon_path
+		if not weaponPath or tostring(weaponPath) == "" then
+			return { status = "error", error = "Parameter 'weapon_target' (path objek senjata) wajib diisi untuk rig_type='Weapon'." }
+		end
+		local weaponInst = ctx and ctx.getInstanceFromPath and ctx.getInstanceFromPath(tostring(weaponPath)) or nil
+		if not weaponInst then
+			return { status = "error", error = "Objek senjata tidak ditemukan pada path: " .. tostring(weaponPath) }
+		end
+		local charModel = targetInstance:IsA("Model") and targetInstance or targetInstance:FindFirstAncestorOfClass("Model")
+		if not charModel then
+			return { status = "error", error = "Target karakter harus berupa Model." }
+		end
+		return AutoRigger.rigWeapon(charModel, weaponInst, data.target_limb)
 	elseif action == "weld_assembly" or action == "weld_all" then
-		return AutoRigger.weldAssembly(targetInstance, nil)
+		local primaryPart: BasePart? = nil
+		if data.primary_part and tostring(data.primary_part) ~= "" then
+			local found = targetInstance:FindFirstChild(tostring(data.primary_part), true)
+			if found and found:IsA("BasePart") then
+				primaryPart = found
+			else
+				return { status = "error", error = "primary_part '" .. tostring(data.primary_part) .. "' tidak ditemukan sebagai BasePart di dalam " .. targetInstance.Name }
+			end
+		end
+		return AutoRigger.weldAssembly(targetInstance, primaryPart)
 	elseif action == "remove_joint" or action == "delete_joint" then
 		local jointName = data.joint_name or data.name
 		local removed = 0
@@ -306,7 +337,13 @@ function Dispatcher.dispatch(targetInstance: Instance, action: string, data: { [
 				removed += 1
 			end
 		end
-		return { status = "success", removedCount = removed, message = string.format("Berhasil menghapus %d joint", removed) }
+		return {
+			status = "success",
+			result = {
+				removedCount = removed,
+				message = string.format("Berhasil menghapus %d joint", removed),
+			},
+		}
 	else
 		return {
 			status = "error",

@@ -72,7 +72,9 @@ return function(targetInstance, data, ctx, targetPath)
 
     -- Cegah return nil error
     if resultData == nil then
-        returnPayload.result = "Eksekusi berhasil (Tidak ada nilai kembalian)."
+        returnPayload.result = #logs > 0
+            and { message = "Eksekusi berhasil (Tidak ada nilai kembalian).", logs = logs }
+            or "Eksekusi berhasil (Tidak ada nilai kembalian)."
         return returnPayload
     end
     
@@ -82,7 +84,12 @@ return function(targetInstance, data, ctx, targetPath)
     end)
     
     if serializeSuccess then
-        returnPayload.result = HttpService:JSONDecode(jsonRes) -- decode kembali agar format aslinya diteruskan oleh router
+        local decoded = HttpService:JSONDecode(jsonRes)
+        if #logs > 0 then
+            returnPayload.result = { output = decoded, logs = logs }
+        else
+            returnPayload.result = decoded
+        end
         return returnPayload
     else
         return { status = "error", error = "Gagal menserialisasi hasil (Dilarang mengembalikan raw Roblox Instance): " .. tostring(jsonRes) }

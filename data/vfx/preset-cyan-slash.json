@@ -1,0 +1,233 @@
+{
+  "id": "preset-cyan-slash",
+  "name": "Cyan Horizon Slash",
+  "category": "Slash",
+  "tags": [
+    "sword",
+    "cyan",
+    "combat",
+    "slash",
+    "beam",
+    "beam-heavy"
+  ],
+  "description": "High-speed sharp cybernetic slash effect with dual-layer brightness beams.",
+  "author": "NVStudio",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "nodeCount": 5,
+  "stats": {
+    "emitters": 0,
+    "beams": 2,
+    "trails": 0,
+    "lights": 0,
+    "sounds": 0,
+    "parts": 0
+  },
+  "integrity": "ok",
+  "dominantColor": "cyan",
+  "estimatedPeakParticles": 0,
+  "uniqueTextures": 1,
+  "data": {
+    "version": 2,
+    "rootName": "CyanHorizonSlash",
+    "rootClass": "Folder",
+    "nodeCount": 5,
+    "stats": {
+      "emitters": 0,
+      "beams": 2,
+      "trails": 0,
+      "lights": 0
+    },
+    "nodes": [
+      {
+        "class": "Folder",
+        "name": "CyanHorizonSlash",
+        "properties": {
+          "Name": "CyanHorizonSlash"
+        }
+      },
+      {
+        "parent": 1,
+        "class": "Attachment",
+        "name": "Att0",
+        "properties": {
+          "Name": "Att0",
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              2,
+              0.5,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "parent": 1,
+        "class": "Attachment",
+        "name": "Att1",
+        "properties": {
+          "Name": "Att1",
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              -2,
+              -0.5,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "parent": 1,
+        "class": "Beam",
+        "name": "SlashCore",
+        "properties": {
+          "Name": "SlashCore",
+          "Enabled": true,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 2
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 3
+          },
+          "Brightness": 3000,
+          "LightEmission": 1,
+          "LightInfluence": 0,
+          "Width0": 1.2,
+          "Width1": 0.1,
+          "Texture": "rbxassetid://85772363699785",
+          "TextureSpeed": 5,
+          "TextureLength": 1,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    0,
+                    0.8,
+                    1
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    0,
+                    1,
+                    0.8
+                  ]
+                }
+              ]
+            ]
+          },
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "parent": 1,
+        "class": "Beam",
+        "name": "SlashGlow",
+        "properties": {
+          "Name": "SlashGlow",
+          "Enabled": true,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 2
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 3
+          },
+          "Brightness": 1500,
+          "LightEmission": 0.8,
+          "Width0": 2.5,
+          "Width1": 0.5,
+          "TextureSpeed": 3,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    0.1,
+                    0.5,
+                    1
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    0.2,
+                    0.8,
+                    1
+                  ]
+                }
+              ]
+            ]
+          },
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0.2,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
