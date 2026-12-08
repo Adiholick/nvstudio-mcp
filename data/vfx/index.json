@@ -142,5 +142,1959 @@
     "dominantColor": "green",
     "estimatedPeakParticles": 0,
     "uniqueTextures": 0
+  },
+  {
+    "id": "vfx-6ef9ab28",
+    "name": "Gojo Lapse Blue",
+    "category": "Projectile",
+    "tags": [
+      "gojo",
+      "blue",
+      "anime",
+      "jjk",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Gojo.lapse blue",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.251Z",
+    "nodeCount": 4,
+    "stats": {
+      "emitters": 2,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "blue",
+    "estimatedPeakParticles": 6,
+    "uniqueTextures": 1
+  },
+  {
+    "id": "vfx-03286f48",
+    "name": "Gojo Hollow Purple",
+    "category": "Projectile",
+    "tags": [
+      "gojo",
+      "purple",
+      "anime",
+      "jjk",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Gojo.Hollow purple",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.284Z",
+    "nodeCount": 6,
+    "stats": {
+      "emitters": 4,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "purple",
+    "estimatedPeakParticles": 216,
+    "uniqueTextures": 3
+  },
+  {
+    "id": "vfx-1fe7ae2e",
+    "name": "Gojo Reversal Red",
+    "category": "Projectile",
+    "tags": [
+      "gojo",
+      "red",
+      "anime",
+      "jjk",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Gojo.reversal red",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.302Z",
+    "nodeCount": 5,
+    "stats": {
+      "emitters": 3,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 11,
+    "uniqueTextures": 2
+  },
+  {
+    "id": "vfx-be90fbc2",
+    "name": "Gojo Amplification Blue",
+    "category": "Magic",
+    "tags": [
+      "gojo",
+      "blue",
+      "anime",
+      "jjk",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Gojo.ampfilaction blue",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.317Z",
+    "nodeCount": 4,
+    "stats": {
+      "emitters": 2,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "blue",
+    "estimatedPeakParticles": 6,
+    "uniqueTextures": 0
+  },
+  {
+    "id": "vfx-7364d2bd",
+    "name": "Gojo Red Reversal Burst",
+    "category": "Explosion",
+    "tags": [
+      "gojo",
+      "red",
+      "anime",
+      "jjk",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Gojo.red reversal",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.339Z",
+    "nodeCount": 4,
+    "stats": {
+      "emitters": 2,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 6,
+    "uniqueTextures": 0
+  },
+  {
+    "id": "vfx-7285e005",
+    "name": "Cyber Glitch",
+    "category": "Ambient",
+    "tags": [
+      "glitch",
+      "cyber",
+      "distortion",
+      "white"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Glitch.Part",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.368Z",
+    "nodeCount": 2,
+    "stats": {
+      "emitters": 1,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 493989486,
+    "uniqueTextures": 1
+  },
+  {
+    "id": "vfx-433f0c64",
+    "name": "Hyper Aura Core",
+    "category": "Aura",
+    "tags": [
+      "aura",
+      "hyper",
+      "red"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.AuraHyper.aura.Aura",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.383Z",
+    "nodeCount": 3,
+    "stats": {
+      "emitters": 1,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 20,
+    "uniqueTextures": 1
+  },
+  {
+    "id": "vfx-8f7d6a91",
+    "name": "Hyper Limit Break Aura",
+    "category": "Aura",
+    "tags": [
+      "aura",
+      "limit-break",
+      "powerup",
+      "red",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.AuraHyper.aura.Limit Break",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.400Z",
+    "nodeCount": 5,
+    "stats": {
+      "emitters": 4,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 55,
+    "uniqueTextures": 2
+  },
+  {
+    "id": "vfx-68714d29",
+    "name": "Energy Beam Mega",
+    "category": "Beam",
+    "tags": [
+      "beam",
+      "energy",
+      "laser",
+      "blue",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Beam.Beam",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.429Z",
+    "nodeCount": 117,
+    "stats": {
+      "emitters": 31,
+      "beams": 20,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 4
+    },
+    "integrity": "ok",
+    "dominantColor": "blue",
+    "estimatedPeakParticles": 352,
+    "uniqueTextures": 16
+  },
+  {
+    "id": "vfx-b63d9c34",
+    "name": "Hollow Purple Ultimate",
+    "category": "Explosion",
+    "tags": [
+      "purple",
+      "hollow",
+      "ultimate",
+      "anime",
+      "particle-heavy",
+      "trail",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.HolyPurple.HollowPurple VFX",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.466Z",
+    "nodeCount": 83,
+    "stats": {
+      "emitters": 50,
+      "beams": 7,
+      "trails": 3,
+      "lights": 2,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "purple",
+    "estimatedPeakParticles": 2163,
+    "uniqueTextures": 35
+  },
+  {
+    "id": "vfx-12387890",
+    "name": "Ethereal Harmony Ring",
+    "category": "Magic",
+    "tags": [
+      "ring",
+      "ethereal",
+      "magic",
+      "circle",
+      "blue",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Ring.Ethereal Harmony",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.490Z",
+    "nodeCount": 38,
+    "stats": {
+      "emitters": 24,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 8
+    },
+    "integrity": "ok",
+    "dominantColor": "blue",
+    "estimatedPeakParticles": 1071,
+    "uniqueTextures": 18
+  },
+  {
+    "id": "vfx-9334f251",
+    "name": "Black Hole White",
+    "category": "Magic",
+    "tags": [
+      "blackhole",
+      "white",
+      "void",
+      "gravity",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Blackhole.Black Holes.White",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.519Z",
+    "nodeCount": 11,
+    "stats": {
+      "emitters": 8,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 293,
+    "uniqueTextures": 5
+  },
+  {
+    "id": "vfx-c6656047",
+    "name": "Black Hole Gold",
+    "category": "Magic",
+    "tags": [
+      "blackhole",
+      "gold",
+      "void",
+      "gravity",
+      "orange",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Blackhole.Black Holes.Gold",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.535Z",
+    "nodeCount": 11,
+    "stats": {
+      "emitters": 8,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "orange",
+    "estimatedPeakParticles": 293,
+    "uniqueTextures": 5
+  },
+  {
+    "id": "vfx-2e85be8d",
+    "name": "Black Hole Red",
+    "category": "Magic",
+    "tags": [
+      "blackhole",
+      "red",
+      "void",
+      "gravity",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Blackhole.Black Holes.Red",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.553Z",
+    "nodeCount": 13,
+    "stats": {
+      "emitters": 10,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 345,
+    "uniqueTextures": 5
+  },
+  {
+    "id": "vfx-ac0a5657",
+    "name": "Black Hole Orange",
+    "category": "Magic",
+    "tags": [
+      "blackhole",
+      "orange",
+      "void",
+      "gravity",
+      "red",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Blackhole.Black Holes.Orange",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.569Z",
+    "nodeCount": 12,
+    "stats": {
+      "emitters": 9,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 333,
+    "uniqueTextures": 5
+  },
+  {
+    "id": "vfx-f472d4f8",
+    "name": "Black Hole Blue",
+    "category": "Magic",
+    "tags": [
+      "blackhole",
+      "blue",
+      "void",
+      "gravity",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Blackhole.Black Holes.Blue",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.587Z",
+    "nodeCount": 12,
+    "stats": {
+      "emitters": 9,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "blue",
+    "estimatedPeakParticles": 333,
+    "uniqueTextures": 5
+  },
+  {
+    "id": "vfx-d8e85584",
+    "name": "Black Hole Purple",
+    "category": "Magic",
+    "tags": [
+      "blackhole",
+      "purple",
+      "void",
+      "gravity",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Blackhole.Black Holes.Purple",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.601Z",
+    "nodeCount": 12,
+    "stats": {
+      "emitters": 9,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "purple",
+    "estimatedPeakParticles": 333,
+    "uniqueTextures": 5
+  },
+  {
+    "id": "vfx-69aa3eb1",
+    "name": "GLurple Red Orb",
+    "category": "Projectile",
+    "tags": [
+      "glurple",
+      "red",
+      "orb",
+      "particle-heavy",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.GLurple.GLurple.Red",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.619Z",
+    "nodeCount": 15,
+    "stats": {
+      "emitters": 4,
+      "beams": 1,
+      "trails": 0,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 406,
+    "uniqueTextures": 7
+  },
+  {
+    "id": "vfx-ccc349e7",
+    "name": "GLurple Blue Orb",
+    "category": "Projectile",
+    "tags": [
+      "glurple",
+      "blue",
+      "orb",
+      "cyan",
+      "particle-heavy",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.GLurple.GLurple.Blue",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.635Z",
+    "nodeCount": 15,
+    "stats": {
+      "emitters": 4,
+      "beams": 1,
+      "trails": 0,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "cyan",
+    "estimatedPeakParticles": 406,
+    "uniqueTextures": 7
+  },
+  {
+    "id": "vfx-b470689e",
+    "name": "GLurple Purple Projectile",
+    "category": "Projectile",
+    "tags": [
+      "glurple",
+      "purple",
+      "projectile",
+      "particle-heavy",
+      "trail",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.GLurple.GLurple.PurpleProjectile",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.653Z",
+    "nodeCount": 13,
+    "stats": {
+      "emitters": 6,
+      "beams": 0,
+      "trails": 1,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "purple",
+    "estimatedPeakParticles": 568,
+    "uniqueTextures": 7
+  },
+  {
+    "id": "vfx-68ab185d",
+    "name": "Sawer Tier 1",
+    "category": "Ambient",
+    "tags": [
+      "sawer",
+      "tier1",
+      "celebration",
+      "blue",
+      "particle-heavy",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Sawer.LEVEL1",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.671Z",
+    "nodeCount": 20,
+    "stats": {
+      "emitters": 18,
+      "beams": 0,
+      "trails": 0,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "blue",
+    "estimatedPeakParticles": 367,
+    "uniqueTextures": 17
+  },
+  {
+    "id": "vfx-dc88886c",
+    "name": "Sawer Tier 2",
+    "category": "Ambient",
+    "tags": [
+      "sawer",
+      "tier2",
+      "celebration",
+      "red",
+      "particle-heavy",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Sawer.LEVEL2",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.688Z",
+    "nodeCount": 23,
+    "stats": {
+      "emitters": 21,
+      "beams": 0,
+      "trails": 0,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 1451,
+    "uniqueTextures": 20
+  },
+  {
+    "id": "vfx-0682f655",
+    "name": "Sawer Tier 3",
+    "category": "Ambient",
+    "tags": [
+      "sawer",
+      "tier3",
+      "celebration",
+      "green",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Sawer.LEVEL3",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.704Z",
+    "nodeCount": 15,
+    "stats": {
+      "emitters": 14,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "green",
+    "estimatedPeakParticles": 675,
+    "uniqueTextures": 5
+  },
+  {
+    "id": "vfx-a56d45f9",
+    "name": "Sawer Tier 4",
+    "category": "Explosion",
+    "tags": [
+      "sawer",
+      "tier4",
+      "celebration",
+      "purple",
+      "particle-heavy",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Sawer.LEVEL4",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.738Z",
+    "nodeCount": 69,
+    "stats": {
+      "emitters": 66,
+      "beams": 0,
+      "trails": 0,
+      "lights": 2,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "purple",
+    "estimatedPeakParticles": 2759,
+    "uniqueTextures": 40
+  },
+  {
+    "id": "vfx-74b473fc",
+    "name": "Sawer Ethereal Burst",
+    "category": "Magic",
+    "tags": [
+      "sawer",
+      "eth",
+      "celebration",
+      "blue",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Sawer.ETH",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.774Z",
+    "nodeCount": 25,
+    "stats": {
+      "emitters": 24,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "blue",
+    "estimatedPeakParticles": 608,
+    "uniqueTextures": 18
+  },
+  {
+    "id": "vfx-a0db6d5d",
+    "name": "Sawer Lightning Strike",
+    "category": "Explosion",
+    "tags": [
+      "sawer",
+      "lightning",
+      "blue",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Sawer.LIGHTING",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.804Z",
+    "nodeCount": 5,
+    "stats": {
+      "emitters": 4,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "blue",
+    "estimatedPeakParticles": 5,
+    "uniqueTextures": 4
+  },
+  {
+    "id": "vfx-ab77b890",
+    "name": "Yona Player Aura",
+    "category": "Aura",
+    "tags": [
+      "yona",
+      "player",
+      "aura",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Player-VFX.Aura",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.823Z",
+    "nodeCount": 48,
+    "stats": {
+      "emitters": 19,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 7
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 837,
+    "uniqueTextures": 3
+  },
+  {
+    "id": "vfx-329774d5",
+    "name": "Yona Charging 01",
+    "category": "Aura",
+    "tags": [
+      "yona",
+      "charge",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Player-VFX.Charging-VFX-01",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.837Z",
+    "nodeCount": 33,
+    "stats": {
+      "emitters": 4,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 7
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 72,
+    "uniqueTextures": 4
+  },
+  {
+    "id": "vfx-13d34df9",
+    "name": "Yona Charging 02",
+    "category": "Aura",
+    "tags": [
+      "yona",
+      "charge",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Player-VFX.Charging-VFX-02",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.854Z",
+    "nodeCount": 35,
+    "stats": {
+      "emitters": 6,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 7
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 156,
+    "uniqueTextures": 6
+  },
+  {
+    "id": "vfx-6d323e04",
+    "name": "Yona Frozen Status",
+    "category": "Magic",
+    "tags": [
+      "yona",
+      "ice",
+      "frozen",
+      "status",
+      "cyan",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Player-VFX.Frozen Dummy",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.883Z",
+    "nodeCount": 49,
+    "stats": {
+      "emitters": 19,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 7
+    },
+    "integrity": "ok",
+    "dominantColor": "cyan",
+    "estimatedPeakParticles": 425,
+    "uniqueTextures": 9
+  },
+  {
+    "id": "vfx-f7e77079",
+    "name": "Yona Poison Status",
+    "category": "Magic",
+    "tags": [
+      "yona",
+      "poison",
+      "status",
+      "purple",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Player-VFX.Poison Dummy",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.912Z",
+    "nodeCount": 48,
+    "stats": {
+      "emitters": 18,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 7
+    },
+    "integrity": "ok",
+    "dominantColor": "purple",
+    "estimatedPeakParticles": 1119,
+    "uniqueTextures": 6
+  },
+  {
+    "id": "vfx-e0adc789",
+    "name": "Yona Sword Slash Impact",
+    "category": "Slash",
+    "tags": [
+      "yona",
+      "sword",
+      "slash",
+      "impact",
+      "gray",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Player-VFX.Sword-Slash-Impact",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.946Z",
+    "nodeCount": 31,
+    "stats": {
+      "emitters": 2,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 7
+    },
+    "integrity": "ok",
+    "dominantColor": "gray",
+    "estimatedPeakParticles": 43,
+    "uniqueTextures": 2
+  },
+  {
+    "id": "vfx-82cabc64",
+    "name": "Yona Combat Slash 01",
+    "category": "Slash",
+    "tags": [
+      "yona",
+      "slash",
+      "combat",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Combat-VFX.Slash-01",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.958Z",
+    "nodeCount": 8,
+    "stats": {
+      "emitters": 5,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 178,
+    "uniqueTextures": 3
+  },
+  {
+    "id": "vfx-79ae1829",
+    "name": "Yona Combat Slash 02",
+    "category": "Slash",
+    "tags": [
+      "yona",
+      "slash",
+      "combat",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Combat-VFX.Slash-02",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.968Z",
+    "nodeCount": 8,
+    "stats": {
+      "emitters": 5,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 178,
+    "uniqueTextures": 3
+  },
+  {
+    "id": "vfx-ef86c2a4",
+    "name": "Yona Guard Block",
+    "category": "Hit",
+    "tags": [
+      "yona",
+      "block",
+      "shield",
+      "combat",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Combat-VFX.Block",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:47.987Z",
+    "nodeCount": 9,
+    "stats": {
+      "emitters": 7,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 58,
+    "uniqueTextures": 5
+  },
+  {
+    "id": "vfx-b561cbad",
+    "name": "Yona Heavy Hit",
+    "category": "Hit",
+    "tags": [
+      "yona",
+      "hit",
+      "impact",
+      "combat",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Combat-VFX.Hit-05",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.002Z",
+    "nodeCount": 8,
+    "stats": {
+      "emitters": 6,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 141,
+    "uniqueTextures": 5
+  },
+  {
+    "id": "vfx-d955666b",
+    "name": "Yona Golden Sparks",
+    "category": "Hit",
+    "tags": [
+      "yona",
+      "sparks",
+      "gold",
+      "combat",
+      "yellow",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Combat-VFX.Golden-Sparks-02",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.018Z",
+    "nodeCount": 8,
+    "stats": {
+      "emitters": 6,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "yellow",
+    "estimatedPeakParticles": 307,
+    "uniqueTextures": 6
+  },
+  {
+    "id": "vfx-41622bce",
+    "name": "Yona Red Explosion",
+    "category": "Explosion",
+    "tags": [
+      "yona",
+      "explosion",
+      "red",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Explosion-VFX.Red-Explosion",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.037Z",
+    "nodeCount": 21,
+    "stats": {
+      "emitters": 19,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 402,
+    "uniqueTextures": 11
+  },
+  {
+    "id": "vfx-4cc0220b",
+    "name": "Yona Mega Explosion",
+    "category": "Explosion",
+    "tags": [
+      "yona",
+      "explosion",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Explosion-VFX.Explosion-02",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.054Z",
+    "nodeCount": 25,
+    "stats": {
+      "emitters": 23,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 146,
+    "uniqueTextures": 10
+  },
+  {
+    "id": "vfx-a908793e",
+    "name": "Yona Blast Explosion",
+    "category": "Explosion",
+    "tags": [
+      "yona",
+      "blast",
+      "explosion",
+      "orange",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Explosion-VFX.Blast-Explosion-01",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.072Z",
+    "nodeCount": 14,
+    "stats": {
+      "emitters": 12,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "orange",
+    "estimatedPeakParticles": 427,
+    "uniqueTextures": 7
+  },
+  {
+    "id": "vfx-45513ef1",
+    "name": "Yona Electricity Impact",
+    "category": "Hit",
+    "tags": [
+      "yona",
+      "electric",
+      "lightning",
+      "impact",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Explosion-VFX.Electricity Impact",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.086Z",
+    "nodeCount": 12,
+    "stats": {
+      "emitters": 10,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 71,
+    "uniqueTextures": 6
+  },
+  {
+    "id": "vfx-2bbe2abe",
+    "name": "Yona Lightning Strike",
+    "category": "Magic",
+    "tags": [
+      "yona",
+      "lightning",
+      "electric",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Explosion-VFX.Lightning",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.103Z",
+    "nodeCount": 8,
+    "stats": {
+      "emitters": 6,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 23,
+    "uniqueTextures": 2
+  },
+  {
+    "id": "vfx-136c20ac",
+    "name": "Yona Fire Flame",
+    "category": "Ambient",
+    "tags": [
+      "yona",
+      "fire",
+      "flame",
+      "orange",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Fire-VFX.Fire-01",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.117Z",
+    "nodeCount": 6,
+    "stats": {
+      "emitters": 4,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "orange",
+    "estimatedPeakParticles": 325,
+    "uniqueTextures": 2
+  },
+  {
+    "id": "vfx-20457476",
+    "name": "Yona Blood Splash",
+    "category": "Hit",
+    "tags": [
+      "yona",
+      "blood",
+      "combat",
+      "red",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.Yona VFX Pack.Blood-VFX.Blood-07",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.135Z",
+    "nodeCount": 7,
+    "stats": {
+      "emitters": 5,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 328,
+    "uniqueTextures": 4
+  },
+  {
+    "id": "vfx-98242ee9",
+    "name": "Ground Meteor Explosion",
+    "category": "Explosion",
+    "tags": [
+      "meteor",
+      "explosion",
+      "ground",
+      "red",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.GroundMeteorExplosion",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.153Z",
+    "nodeCount": 19,
+    "stats": {
+      "emitters": 15,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 2
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 353,
+    "uniqueTextures": 10
+  },
+  {
+    "id": "vfx-0822414e",
+    "name": "Ground Impact Shockwave",
+    "category": "Hit",
+    "tags": [
+      "ground",
+      "impact",
+      "shockwave",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.GroundImpact",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.171Z",
+    "nodeCount": 22,
+    "stats": {
+      "emitters": 17,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 230,
+    "uniqueTextures": 13
+  },
+  {
+    "id": "vfx-3e7ebfdf",
+    "name": "Energy Beam Volley",
+    "category": "Beam",
+    "tags": [
+      "beam",
+      "energy",
+      "orange",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.Beamy",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.192Z",
+    "nodeCount": 46,
+    "stats": {
+      "emitters": 29,
+      "beams": 7,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 2
+    },
+    "integrity": "ok",
+    "dominantColor": "orange",
+    "estimatedPeakParticles": 172,
+    "uniqueTextures": 31
+  },
+  {
+    "id": "vfx-4d744eee",
+    "name": "Beam Release Burst",
+    "category": "Beam",
+    "tags": [
+      "beam",
+      "release",
+      "burst",
+      "red",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.BeamRelease",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.221Z",
+    "nodeCount": 23,
+    "stats": {
+      "emitters": 21,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 30,
+    "uniqueTextures": 14
+  },
+  {
+    "id": "vfx-0f7304e8",
+    "name": "Overcharge Hand Aura",
+    "category": "Aura",
+    "tags": [
+      "overcharge",
+      "hand",
+      "charge",
+      "green",
+      "particle-heavy",
+      "sfx"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.OverchargeHandEffect",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.237Z",
+    "nodeCount": 14,
+    "stats": {
+      "emitters": 10,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 1,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "green",
+    "estimatedPeakParticles": 825,
+    "uniqueTextures": 6
+  },
+  {
+    "id": "vfx-c9033e81",
+    "name": "Sword In Ground Shockwave",
+    "category": "Slash",
+    "tags": [
+      "sword",
+      "ground",
+      "impact",
+      "yellow",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.SwordInGround",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.259Z",
+    "nodeCount": 43,
+    "stats": {
+      "emitters": 36,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 2
+    },
+    "integrity": "ok",
+    "dominantColor": "yellow",
+    "estimatedPeakParticles": 120,
+    "uniqueTextures": 20
+  },
+  {
+    "id": "vfx-91e66795",
+    "name": "Ground Slam Impact",
+    "category": "Explosion",
+    "tags": [
+      "slam",
+      "ground",
+      "impact",
+      "green",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.GroundSlamEffect",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.294Z",
+    "nodeCount": 46,
+    "stats": {
+      "emitters": 40,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "green",
+    "estimatedPeakParticles": 329,
+    "uniqueTextures": 28
+  },
+  {
+    "id": "vfx-b704d7ad",
+    "name": "Falling Meteor",
+    "category": "Projectile",
+    "tags": [
+      "meteor",
+      "fire",
+      "projectile",
+      "red",
+      "beam-heavy",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.Meteor",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.323Z",
+    "nodeCount": 66,
+    "stats": {
+      "emitters": 18,
+      "beams": 20,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 4
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 331,
+    "uniqueTextures": 16
+  },
+  {
+    "id": "vfx-89040e41",
+    "name": "Acid Explosion",
+    "category": "Explosion",
+    "tags": [
+      "acid",
+      "poison",
+      "explosion",
+      "purple",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.AcidExplosion",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.353Z",
+    "nodeCount": 25,
+    "stats": {
+      "emitters": 23,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "purple",
+    "estimatedPeakParticles": 293,
+    "uniqueTextures": 10
+  },
+  {
+    "id": "vfx-2b2374c1",
+    "name": "Anime Multislash",
+    "category": "Slash",
+    "tags": [
+      "multislash",
+      "slash",
+      "anime",
+      "green",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.Multislash",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.371Z",
+    "nodeCount": 14,
+    "stats": {
+      "emitters": 12,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "green",
+    "estimatedPeakParticles": 657,
+    "uniqueTextures": 4
+  },
+  {
+    "id": "vfx-bea70cfd",
+    "name": "Dismantle Slash",
+    "category": "Slash",
+    "tags": [
+      "dismantle",
+      "slash",
+      "jjk",
+      "anime",
+      "white",
+      "particle-heavy",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.Dismantle VFX",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.383Z",
+    "nodeCount": 7,
+    "stats": {
+      "emitters": 4,
+      "beams": 0,
+      "trails": 0,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 55,
+    "uniqueTextures": 3
+  },
+  {
+    "id": "vfx-2167052c",
+    "name": "Electric Slam",
+    "category": "Explosion",
+    "tags": [
+      "electric",
+      "slam",
+      "lightning",
+      "green",
+      "particle-heavy",
+      "sfx"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.electricslam",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.401Z",
+    "nodeCount": 13,
+    "stats": {
+      "emitters": 10,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 1,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "green",
+    "estimatedPeakParticles": 581,
+    "uniqueTextures": 8
+  },
+  {
+    "id": "vfx-f2bf0b13",
+    "name": "Electro Burst VFX",
+    "category": "Magic",
+    "tags": [
+      "electro",
+      "lightning",
+      "energy",
+      "blue",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.Electro Vfx",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.421Z",
+    "nodeCount": 27,
+    "stats": {
+      "emitters": 24,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "blue",
+    "estimatedPeakParticles": 422,
+    "uniqueTextures": 4
+  },
+  {
+    "id": "vfx-2970a175",
+    "name": "Final Explosion Ultimate",
+    "category": "Explosion",
+    "tags": [
+      "final",
+      "explosion",
+      "ultimate",
+      "orange",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.vfx.VFX PACK R Spark Aura Vfx Effect Explosion.VFX.FinalExplosion",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.448Z",
+    "nodeCount": 78,
+    "stats": {
+      "emitters": 76,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "orange",
+    "estimatedPeakParticles": 268,
+    "uniqueTextures": 37
+  },
+  {
+    "id": "vfx-31ea23cd",
+    "name": "MoonVFX Nuke",
+    "category": "Explosion",
+    "tags": [
+      "moonvfx",
+      "nuke",
+      "explosion",
+      "ultimate",
+      "yellow",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.VFX.MoonVFXAssets.Nuke",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.485Z",
+    "nodeCount": 33,
+    "stats": {
+      "emitters": 22,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 2
+    },
+    "integrity": "ok",
+    "dominantColor": "yellow",
+    "estimatedPeakParticles": 0,
+    "uniqueTextures": 12
+  },
+  {
+    "id": "vfx-604c3e9c",
+    "name": "Center Nuclear Core",
+    "category": "Explosion",
+    "tags": [
+      "moonvfx",
+      "nuke",
+      "nuclear",
+      "core",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.VFX.MoonVFXAssets.Center Nuklir",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.503Z",
+    "nodeCount": 12,
+    "stats": {
+      "emitters": 11,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 0,
+    "uniqueTextures": 9
+  },
+  {
+    "id": "vfx-382e61a4",
+    "name": "NutLab Main Effects",
+    "category": "Magic",
+    "tags": [
+      "nutlab",
+      "effects",
+      "white",
+      "particle-heavy",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.VFX.Effects.Part",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.523Z",
+    "nodeCount": 20,
+    "stats": {
+      "emitters": 18,
+      "beams": 0,
+      "trails": 0,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 2083,
+    "uniqueTextures": 17
+  },
+  {
+    "id": "vfx-3548d5af",
+    "name": "NutLab Level 1 Aura",
+    "category": "Aura",
+    "tags": [
+      "nutlab",
+      "level1",
+      "tier",
+      "white",
+      "particle-heavy"
+    ],
+    "description": "Scanned VFX from Workspace.VFX.Level1.Part",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.535Z",
+    "nodeCount": 4,
+    "stats": {
+      "emitters": 3,
+      "beams": 0,
+      "trails": 0,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 67,
+    "uniqueTextures": 3
+  },
+  {
+    "id": "vfx-f82d6380",
+    "name": "NutLab Level 2 Aura",
+    "category": "Aura",
+    "tags": [
+      "nutlab",
+      "level2",
+      "tier",
+      "yellow",
+      "particle-heavy",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.VFX.Level2.Part",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.551Z",
+    "nodeCount": 7,
+    "stats": {
+      "emitters": 5,
+      "beams": 0,
+      "trails": 0,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "yellow",
+    "estimatedPeakParticles": 98,
+    "uniqueTextures": 5
+  },
+  {
+    "id": "vfx-ee03bdde",
+    "name": "NutLab Level 3 Aura",
+    "category": "Aura",
+    "tags": [
+      "nutlab",
+      "level3",
+      "tier",
+      "white",
+      "particle-heavy",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.VFX.Level3.Part",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.570Z",
+    "nodeCount": 13,
+    "stats": {
+      "emitters": 11,
+      "beams": 0,
+      "trails": 0,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 190,
+    "uniqueTextures": 10
+  },
+  {
+    "id": "vfx-ac1fb829",
+    "name": "NutLab Level 4 Aura",
+    "category": "Aura",
+    "tags": [
+      "nutlab",
+      "level4",
+      "tier",
+      "white",
+      "particle-heavy",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.VFX.Level4.Part",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.586Z",
+    "nodeCount": 15,
+    "stats": {
+      "emitters": 13,
+      "beams": 0,
+      "trails": 0,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 287,
+    "uniqueTextures": 12
+  },
+  {
+    "id": "vfx-71d3e4c3",
+    "name": "NutLab Level 5 Aura",
+    "category": "Aura",
+    "tags": [
+      "nutlab",
+      "level5",
+      "tier",
+      "white",
+      "particle-heavy",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.VFX.Level5.Part",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.604Z",
+    "nodeCount": 17,
+    "stats": {
+      "emitters": 15,
+      "beams": 0,
+      "trails": 0,
+      "lights": 1,
+      "sounds": 0,
+      "parts": 1
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 1680,
+    "uniqueTextures": 14
+  },
+  {
+    "id": "vfx-0668f0fe",
+    "name": "NutLab Level 6 Aura",
+    "category": "Aura",
+    "tags": [
+      "nutlab",
+      "level6",
+      "tier",
+      "white",
+      "particle-heavy",
+      "lit"
+    ],
+    "description": "Scanned VFX from Workspace.VFX.Level6",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.625Z",
+    "nodeCount": 37,
+    "stats": {
+      "emitters": 32,
+      "beams": 0,
+      "trails": 0,
+      "lights": 2,
+      "sounds": 0,
+      "parts": 2
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 3398,
+    "uniqueTextures": 16
+  },
+  {
+    "id": "vfx-9007325f",
+    "name": "Neko Nuke Ultimate",
+    "category": "Explosion",
+    "tags": [
+      "neko",
+      "nuke",
+      "explosion",
+      "white",
+      "particle-heavy",
+      "trail"
+    ],
+    "description": "Scanned VFX from Workspace.VFX NEKO.MoonVFXAssets.Nuke",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.661Z",
+    "nodeCount": 48,
+    "stats": {
+      "emitters": 34,
+      "beams": 2,
+      "trails": 1,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 2
+    },
+    "integrity": "ok",
+    "dominantColor": "white",
+    "estimatedPeakParticles": 5315,
+    "uniqueTextures": 21
+  },
+  {
+    "id": "vfx-909cc6a3",
+    "name": "Ultra Diamond Hammer",
+    "category": "Aura",
+    "tags": [
+      "neko",
+      "hammer",
+      "diamond",
+      "weapon",
+      "red",
+      "particle-heavy",
+      "trail"
+    ],
+    "description": "Scanned VFX from Workspace.VFX NEKO.Templates.UltraHammerGiant.DiamondHammer",
+    "sourcePlaceId": 134559894829642,
+    "createdAt": "2026-12-08T19:15:48.691Z",
+    "nodeCount": 96,
+    "stats": {
+      "emitters": 18,
+      "beams": 12,
+      "trails": 8,
+      "lights": 0,
+      "sounds": 0,
+      "parts": 5
+    },
+    "integrity": "ok",
+    "dominantColor": "red",
+    "estimatedPeakParticles": 5666666643456,
+    "uniqueTextures": 9
   }
 ]

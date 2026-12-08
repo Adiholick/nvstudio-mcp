@@ -178,6 +178,11 @@ function syncRuntimeAndPlugins() {
             const dataDest = path.join(nvRuntimeDir, 'data');
             if (fs.existsSync(dataSrc)) {
                 fs.cpSync(dataSrc, dataDest, { recursive: true, force: true });
+                // Hapus file legacy vfx-database.json jika DB sudah migrasi ke data/vfx/
+                const legacyDest = path.join(dataDest, 'vfx-database.json');
+                if (!fs.existsSync(path.join(dataSrc, 'vfx-database.json')) && fs.existsSync(legacyDest)) {
+                    fs.unlinkSync(legacyDest);
+                }
             }
 
             console.log(`[Build] ✅ Berhasil menyinkronkan runtime ${nvRuntimeDir} (dist, public, studio-plugin, src, data)`);

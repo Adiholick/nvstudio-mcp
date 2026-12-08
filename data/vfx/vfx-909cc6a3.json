@@ -1,0 +1,6716 @@
+{
+  "id": "vfx-909cc6a3",
+  "name": "Ultra Diamond Hammer",
+  "category": "Aura",
+  "tags": [
+    "neko",
+    "hammer",
+    "diamond",
+    "weapon",
+    "red",
+    "particle-heavy",
+    "trail"
+  ],
+  "description": "Scanned VFX from Workspace.VFX NEKO.Templates.UltraHammerGiant.DiamondHammer",
+  "sourcePlaceId": 134559894829642,
+  "createdAt": "2026-12-08T19:15:48.691Z",
+  "nodeCount": 96,
+  "stats": {
+    "emitters": 18,
+    "beams": 12,
+    "trails": 8,
+    "lights": 0,
+    "sounds": 0,
+    "parts": 5
+  },
+  "integrity": "ok",
+  "dominantColor": "red",
+  "estimatedPeakParticles": 5666666643456,
+  "uniqueTextures": 9,
+  "data": {
+    "stats": {
+      "lights": 0,
+      "trails": 8,
+      "beams": 12,
+      "emitters": 18,
+      "sounds": 0,
+      "parts": 5
+    },
+    "version": 2,
+    "origin": {
+      "t": "CFrame",
+      "v": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "nodes": [
+      {
+        "class": "Tool",
+        "name": "DiamondHammer",
+        "properties": {
+          "Name": "DiamondHammer"
+        }
+      },
+      {
+        "parent": 1,
+        "class": "Folder",
+        "name": "Effects",
+        "properties": {
+          "Name": "Effects"
+        }
+      },
+      {
+        "parent": 2,
+        "class": "Folder",
+        "name": "Trails",
+        "properties": {
+          "Name": "Trails"
+        }
+      },
+      {
+        "parent": 3,
+        "class": "Trail",
+        "name": "OuterTrail2",
+        "properties": {
+          "FaceCamera": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "WidthScale": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightInfluence": 0,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 59
+          },
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 46
+          },
+          "Enabled": false,
+          "MaxLength": 0,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.10000000149011612,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Name": "OuterTrail2",
+          "MinLength": 0.10000000149011612,
+          "LightEmission": 1,
+          "Lifetime": 1.75,
+          "Texture": "",
+          "TextureLength": 1
+        }
+      },
+      {
+        "parent": 3,
+        "class": "Trail",
+        "name": "HandleTrail",
+        "properties": {
+          "FaceCamera": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    1,
+                    1
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    0.6666669845581055,
+                    1,
+                    1
+                  ]
+                }
+              ]
+            ]
+          },
+          "WidthScale": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightInfluence": 0,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 78
+          },
+          "Brightness": 1,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 88
+          },
+          "Enabled": false,
+          "MaxLength": 0,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.10000000149011612,
+                0.800000011920929,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Name": "HandleTrail",
+          "MinLength": 0.10000000149011612,
+          "LightEmission": 1,
+          "Lifetime": 1,
+          "Texture": "rbxassetid://5505466476",
+          "TextureLength": 1
+        }
+      },
+      {
+        "parent": 3,
+        "class": "Trail",
+        "name": "OuterTrail5",
+        "properties": {
+          "FaceCamera": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "WidthScale": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightInfluence": 0,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 62
+          },
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 56
+          },
+          "Enabled": false,
+          "MaxLength": 0,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.10000000149011612,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Name": "OuterTrail5",
+          "MinLength": 0.10000000149011612,
+          "LightEmission": 1,
+          "Lifetime": 1.75,
+          "Texture": "",
+          "TextureLength": 1
+        }
+      },
+      {
+        "parent": 3,
+        "class": "Trail",
+        "name": "InnerTrail",
+        "properties": {
+          "FaceCamera": true,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "WidthScale": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                0.5,
+                0
+              ]
+            ]
+          },
+          "LightInfluence": 0,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 57
+          },
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 84
+          },
+          "Enabled": false,
+          "MaxLength": 0,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.25,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Name": "InnerTrail",
+          "MinLength": 0.10000000149011612,
+          "LightEmission": 1,
+          "Lifetime": 2,
+          "Texture": "",
+          "TextureLength": 1
+        }
+      },
+      {
+        "parent": 3,
+        "class": "Trail",
+        "name": "OuterTrail3",
+        "properties": {
+          "FaceCamera": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "WidthScale": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightInfluence": 0,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 46
+          },
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 53
+          },
+          "Enabled": false,
+          "MaxLength": 0,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.10000000149011612,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Name": "OuterTrail3",
+          "MinLength": 0.10000000149011612,
+          "LightEmission": 1,
+          "Lifetime": 1.75,
+          "Texture": "",
+          "TextureLength": 1
+        }
+      },
+      {
+        "parent": 3,
+        "class": "Trail",
+        "name": "OuterTrail4",
+        "properties": {
+          "FaceCamera": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "WidthScale": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightInfluence": 0,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 53
+          },
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 62
+          },
+          "Enabled": false,
+          "MaxLength": 0,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.10000000149011612,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Name": "OuterTrail4",
+          "MinLength": 0.10000000149011612,
+          "LightEmission": 1,
+          "Lifetime": 1.75,
+          "Texture": "",
+          "TextureLength": 1
+        }
+      },
+      {
+        "parent": 3,
+        "class": "Trail",
+        "name": "OuterTrail6",
+        "properties": {
+          "FaceCamera": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "WidthScale": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightInfluence": 0,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 56
+          },
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 29
+          },
+          "Enabled": false,
+          "MaxLength": 0,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.10000000149011612,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Name": "OuterTrail6",
+          "MinLength": 0.10000000149011612,
+          "LightEmission": 1,
+          "Lifetime": 1.75,
+          "Texture": "",
+          "TextureLength": 1
+        }
+      },
+      {
+        "parent": 3,
+        "class": "Trail",
+        "name": "OuterTrail1",
+        "properties": {
+          "FaceCamera": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "WidthScale": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightInfluence": 0,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 29
+          },
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 59
+          },
+          "Enabled": false,
+          "MaxLength": 0,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.10000000149011612,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Name": "OuterTrail1",
+          "MinLength": 0.10000000149011612,
+          "LightEmission": 1,
+          "Lifetime": 1.75,
+          "Texture": "",
+          "TextureLength": 1
+        }
+      },
+      {
+        "parent": 2,
+        "class": "Folder",
+        "name": "Beams",
+        "properties": {
+          "Name": "Beams"
+        }
+      },
+      {
+        "parent": 12,
+        "class": "Beam",
+        "name": "FlameEffect6",
+        "properties": {
+          "FaceCamera": false,
+          "CurveSize1": 50,
+          "ZOffset": 0,
+          "LightInfluence": 0,
+          "Segments": 100,
+          "Width1": 100,
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 47
+          },
+          "Enabled": false,
+          "TextureSpeed": 1.5,
+          "Texture": "rbxassetid://1261272660",
+          "TextureLength": 1,
+          "CurveSize0": 100,
+          "Name": "FlameEffect6",
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Width0": 50,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 54
+          }
+        }
+      },
+      {
+        "parent": 12,
+        "class": "Beam",
+        "name": "FlameEffect5",
+        "properties": {
+          "FaceCamera": false,
+          "CurveSize1": 50,
+          "ZOffset": 0,
+          "LightInfluence": 0,
+          "Segments": 100,
+          "Width1": 100,
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 63
+          },
+          "Enabled": false,
+          "TextureSpeed": 1.5,
+          "Texture": "rbxassetid://1261272660",
+          "TextureLength": 1,
+          "CurveSize0": 100,
+          "Name": "FlameEffect5",
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Width0": 50,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 75
+          }
+        }
+      },
+      {
+        "parent": 12,
+        "class": "Beam",
+        "name": "FlameEffect4",
+        "properties": {
+          "FaceCamera": false,
+          "CurveSize1": 50,
+          "ZOffset": 0,
+          "LightInfluence": 0,
+          "Segments": 100,
+          "Width1": 100,
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 79
+          },
+          "Enabled": false,
+          "TextureSpeed": 1.5,
+          "Texture": "rbxassetid://1261272660",
+          "TextureLength": 1,
+          "CurveSize0": 100,
+          "Name": "FlameEffect4",
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Width0": 50,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 28
+          }
+        }
+      },
+      {
+        "parent": 12,
+        "class": "Beam",
+        "name": "FlameEffect10",
+        "properties": {
+          "FaceCamera": false,
+          "CurveSize1": 50,
+          "ZOffset": 0,
+          "LightInfluence": 0,
+          "Segments": 100,
+          "Width1": 100,
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 69
+          },
+          "Enabled": false,
+          "TextureSpeed": 2,
+          "Texture": "rbxassetid://1261272660",
+          "TextureLength": 1,
+          "CurveSize0": 100,
+          "Name": "FlameEffect10",
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Width0": 50,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 58
+          }
+        }
+      },
+      {
+        "parent": 12,
+        "class": "Beam",
+        "name": "FlameEffect3",
+        "properties": {
+          "FaceCamera": false,
+          "CurveSize1": 50,
+          "ZOffset": 0,
+          "LightInfluence": 0,
+          "Segments": 100,
+          "Width1": 100,
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 61
+          },
+          "Enabled": false,
+          "TextureSpeed": 1.5,
+          "Texture": "rbxassetid://1261272660",
+          "TextureLength": 1,
+          "CurveSize0": 100,
+          "Name": "FlameEffect3",
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Width0": 50,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 68
+          }
+        }
+      },
+      {
+        "parent": 12,
+        "class": "Beam",
+        "name": "FlameEffect11",
+        "properties": {
+          "FaceCamera": false,
+          "CurveSize1": 50,
+          "ZOffset": 0,
+          "LightInfluence": 0,
+          "Segments": 100,
+          "Width1": 100,
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 71
+          },
+          "Enabled": false,
+          "TextureSpeed": 2,
+          "Texture": "rbxassetid://1261272660",
+          "TextureLength": 1,
+          "CurveSize0": 100,
+          "Name": "FlameEffect11",
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Width0": 50,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 64
+          }
+        }
+      },
+      {
+        "parent": 12,
+        "class": "Beam",
+        "name": "FlameEffect1",
+        "properties": {
+          "FaceCamera": false,
+          "CurveSize1": 50,
+          "ZOffset": 0,
+          "LightInfluence": 0,
+          "Segments": 100,
+          "Width1": 100,
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 87
+          },
+          "Enabled": false,
+          "TextureSpeed": 1.5,
+          "Texture": "rbxassetid://1261272660",
+          "TextureLength": 1,
+          "CurveSize0": 100,
+          "Name": "FlameEffect1",
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Width0": 50,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 39
+          }
+        }
+      },
+      {
+        "parent": 12,
+        "class": "Beam",
+        "name": "FlameEffect12",
+        "properties": {
+          "FaceCamera": false,
+          "CurveSize1": 50,
+          "ZOffset": 0,
+          "LightInfluence": 0,
+          "Segments": 100,
+          "Width1": 100,
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 38
+          },
+          "Enabled": false,
+          "TextureSpeed": 2,
+          "Texture": "rbxassetid://1261272660",
+          "TextureLength": 1,
+          "CurveSize0": 100,
+          "Name": "FlameEffect12",
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Width0": 50,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 85
+          }
+        }
+      },
+      {
+        "parent": 12,
+        "class": "Beam",
+        "name": "FlameEffect9",
+        "properties": {
+          "FaceCamera": false,
+          "CurveSize1": 50,
+          "ZOffset": 0,
+          "LightInfluence": 0,
+          "Segments": 100,
+          "Width1": 100,
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 52
+          },
+          "Enabled": false,
+          "TextureSpeed": 2,
+          "Texture": "rbxassetid://1261272660",
+          "TextureLength": 1,
+          "CurveSize0": 100,
+          "Name": "FlameEffect9",
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Width0": 50,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 48
+          }
+        }
+      },
+      {
+        "parent": 12,
+        "class": "Beam",
+        "name": "FlameEffect2",
+        "properties": {
+          "FaceCamera": false,
+          "CurveSize1": 50,
+          "ZOffset": 0,
+          "LightInfluence": 0,
+          "Segments": 100,
+          "Width1": 100,
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 49
+          },
+          "Enabled": false,
+          "TextureSpeed": 1.5,
+          "Texture": "rbxassetid://1261272660",
+          "TextureLength": 1,
+          "CurveSize0": 100,
+          "Name": "FlameEffect2",
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Width0": 50,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 67
+          }
+        }
+      },
+      {
+        "parent": 12,
+        "class": "Beam",
+        "name": "FlameEffect8",
+        "properties": {
+          "FaceCamera": false,
+          "CurveSize1": 50,
+          "ZOffset": 0,
+          "LightInfluence": 0,
+          "Segments": 100,
+          "Width1": 100,
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 70
+          },
+          "Enabled": false,
+          "TextureSpeed": 2,
+          "Texture": "rbxassetid://1261272660",
+          "TextureLength": 1,
+          "CurveSize0": 100,
+          "Name": "FlameEffect8",
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Width0": 50,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 74
+          }
+        }
+      },
+      {
+        "parent": 12,
+        "class": "Beam",
+        "name": "FlameEffect7",
+        "properties": {
+          "FaceCamera": false,
+          "CurveSize1": 50,
+          "ZOffset": 0,
+          "LightInfluence": 0,
+          "Segments": 100,
+          "Width1": 100,
+          "Brightness": 1.5,
+          "TextureMode": {
+            "e": "TextureMode",
+            "t": "EnumItem",
+            "v": "Stretch"
+          },
+          "Attachment1": {
+            "t": "Ref",
+            "v": 32
+          },
+          "Enabled": false,
+          "TextureSpeed": 2,
+          "Texture": "rbxassetid://1261272660",
+          "TextureLength": 1,
+          "CurveSize0": 100,
+          "Name": "FlameEffect7",
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "Width0": 50,
+          "Attachment0": {
+            "t": "Ref",
+            "v": 40
+          }
+        }
+      },
+      {
+        "parent": 1,
+        "class": "MeshPart",
+        "name": "Handle",
+        "properties": {
+          "Color": {
+            "t": "Color3",
+            "v": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Reflectance": 0,
+          "CanCollide": false,
+          "TextureID": "http://www.roblox.com/asset/?id=140647876857039",
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              0,
+              0,
+              1.0000030994415283,
+              0,
+              0,
+              0,
+              1.0000030994415283,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "CanTouch": true,
+          "MeshId": "rbxassetid://11308394828",
+          "Massless": false,
+          "Transparency": 0,
+          "Name": "Handle",
+          "CanQuery": true,
+          "Anchored": false,
+          "Material": {
+            "e": "Material",
+            "t": "EnumItem",
+            "v": "Metal"
+          },
+          "CastShadow": true,
+          "Size": {
+            "t": "Vector3",
+            "v": [
+              140.08599853515625,
+              422.92401123046875,
+              242.3730010986328
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "DiamondCenter",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              -52,
+              130.5,
+              63.99999237060547,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "DiamondCenter"
+        }
+      },
+      {
+        "parent": 26,
+        "class": "ParticleEmitter",
+        "name": "Flare",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.75,
+              1.25
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "LockedToPart": true,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.5,
+                0.25,
+                0.25
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                -0.5,
+                0.5
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                35,
+                0
+              ],
+              [
+                1,
+                35,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 5,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Right"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Flare",
+          "Texture": "rbxassetid://68942583",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect4_0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              130.99998474121094,
+              -172,
+              1,
+              0,
+              0,
+              0,
+              -1,
+              0,
+              0,
+              0,
+              -1
+            ]
+          },
+          "Name": "FlameEffect4_0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "OuterTrail0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              210.00001525878906,
+              116.99999237060547,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "OuterTrail0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "DiamondCenter",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              52,
+              130.5,
+              64,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "DiamondCenter"
+        }
+      },
+      {
+        "parent": 30,
+        "class": "ParticleEmitter",
+        "name": "Flare",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.75,
+              1.25
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "LockedToPart": true,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.5,
+                0.25,
+                0.25
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                -0.5,
+                0.5
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                35,
+                0
+              ],
+              [
+                1,
+                35,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 5,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Right"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Flare",
+          "Texture": "rbxassetid://68942583",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect7_1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              -86.6025390625,
+              181.0000457763672,
+              -2.0000076293945312,
+              0.00002050399598374497,
+              0.4999745488166809,
+              -0.8660401105880737,
+              -0.000005498528025782434,
+              0.8660401105880737,
+              0.4999745488166809,
+              1,
+              -0.000005489529939950444,
+              0.000020506407963694073
+            ]
+          },
+          "Name": "FlameEffect7_1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "MainDiamondCenter",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              205,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "MainDiamondCenter"
+        }
+      },
+      {
+        "parent": 33,
+        "class": "ParticleEmitter",
+        "name": "Flare",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.75,
+              1.25
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "LockedToPart": true,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.5,
+                0.25,
+                0.25
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                -0.5,
+                0.5
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                100,
+                0
+              ],
+              [
+                1,
+                100,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 6,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Right"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Flare",
+          "Texture": "rbxassetid://68942583",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "parent": 33,
+        "class": "ParticleEmitter",
+        "name": "ChargeRays",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.05000000074505806,
+              0.15000000596046448
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "LockedToPart": true,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.5,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 0,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                10,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 150,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Top"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "ChargeRays",
+          "Texture": "rbxassetid://4998928231",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              -180,
+              180
+            ]
+          }
+        }
+      },
+      {
+        "parent": 33,
+        "class": "ParticleEmitter",
+        "name": "Shockwave",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.5,
+              1
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              5,
+              5
+            ]
+          },
+          "LockedToPart": false,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0.10000000149011612,
+              0.10000000149011612
+            ]
+          },
+          "Brightness": 2,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                10,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              -1800,
+              1800
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 1,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Top"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Shockwave",
+          "Texture": "rbxassetid://3678188033",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              -180,
+              180
+            ]
+          }
+        }
+      },
+      {
+        "parent": 33,
+        "class": "ParticleEmitter",
+        "name": "ChargeGlow",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.05000000074505806,
+              0.15000000596046448
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "LockedToPart": true,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.5,
+                0.75,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 0,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                5,
+                0
+              ],
+              [
+                1,
+                2.5,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 50,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Top"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "ChargeGlow",
+          "Texture": "rbxassetid://286708119",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              -180,
+              180
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect12_1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              230.99998474121094,
+              -2,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0
+            ]
+          },
+          "Name": "FlameEffect12_1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect1_0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              131.00001525878906,
+              -172,
+              -1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              -1
+            ]
+          },
+          "Name": "FlameEffect1_0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect7_0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              131.00003051757812,
+              -172,
+              -0.8660073280334473,
+              0.5000313520431519,
+              0,
+              0.5000313520431519,
+              0.8660073280334473,
+              0,
+              0,
+              0,
+              -1
+            ]
+          },
+          "Name": "FlameEffect7_0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "DiamondCenter",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              -57,
+              130.5,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "DiamondCenter"
+        }
+      },
+      {
+        "parent": 41,
+        "class": "ParticleEmitter",
+        "name": "Flare",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.75,
+              1.25
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "LockedToPart": true,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.5,
+                0.25,
+                0.25
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                -0.5,
+                0.5
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                45,
+                0
+              ],
+              [
+                1,
+                45,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 5,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Right"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Flare",
+          "Texture": "rbxassetid://68942583",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "BaseCenter",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              131,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "BaseCenter"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "DiamondCenter",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              57,
+              130.5,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "DiamondCenter"
+        }
+      },
+      {
+        "parent": 44,
+        "class": "ParticleEmitter",
+        "name": "Flare",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.75,
+              1.25
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "LockedToPart": true,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.5,
+                0.25,
+                0.25
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                -0.5,
+                0.5
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                45,
+                0
+              ],
+              [
+                1,
+                45,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 5,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Right"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Flare",
+          "Texture": "rbxassetid://68942583",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "OuterTrail2",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              -68.84906005859375,
+              90.75001525878906,
+              116.99999237060547,
+              0.49995946884155273,
+              0.8660488128662109,
+              0,
+              -0.8660488128662109,
+              0.49995946884155273,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "OuterTrail2"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect6_1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              -50,
+              217.60252380371094,
+              -2,
+              0.000020503997802734375,
+              0.8660606145858765,
+              -0.49993896484375,
+              -0.000011861324310302734,
+              0.49993896484375,
+              0.8660606145858765,
+              1,
+              -0.00001182776759378612,
+              0.000020523373677860945
+            ]
+          },
+          "Name": "FlameEffect6_1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect9_0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              131,
+              -172,
+              0,
+              -1,
+              0,
+              -1,
+              0,
+              0,
+              0,
+              0,
+              -1
+            ]
+          },
+          "Name": "FlameEffect9_0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect2_1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              -50,
+              44.39744186401367,
+              -2.0000076293945312,
+              -0.000020503997802734375,
+              -0.8660606145858765,
+              -0.49993896484375,
+              -0.000011861324310302734,
+              0.49993896484375,
+              -0.8660606145858765,
+              1,
+              -0.00001182776759378612,
+              -0.000020523373677860945
+            ]
+          },
+          "Name": "FlameEffect2_1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "BigDiamondCenter",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              -52,
+              130.5,
+              -63.5,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "BigDiamondCenter"
+        }
+      },
+      {
+        "parent": 50,
+        "class": "ParticleEmitter",
+        "name": "Flare",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.75,
+              1.25
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "LockedToPart": true,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.5,
+                0.25,
+                0.25
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                -0.5,
+                0.5
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                35,
+                0
+              ],
+              [
+                1,
+                35,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 5,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Right"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Flare",
+          "Texture": "rbxassetid://68942583",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect9_1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0.00006103515625,
+              30.999950408935547,
+              -2.0000076293945312,
+              0,
+              -1,
+              0,
+              0,
+              0,
+              -1,
+              1,
+              0,
+              0
+            ]
+          },
+          "Name": "FlameEffect9_1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "OuterTrail3",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              51.0000114440918,
+              116.99999237060547,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "OuterTrail3"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect6_0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              130.99998474121094,
+              -172,
+              -0.49995946884155273,
+              0.8660488128662109,
+              0,
+              0.8660488128662109,
+              0.49995946884155273,
+              0,
+              0,
+              0,
+              -1
+            ]
+          },
+          "Name": "FlameEffect6_0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "RightGripAttachment1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0.00006103515625,
+              -100.00001525878906,
+              -0.00000762939453125,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "RightGripAttachment1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "OuterTrail5",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              68.8489990234375,
+              170.25001525878906,
+              116.99999237060547,
+              0.49995946884155273,
+              0.8660488128662109,
+              0,
+              -0.8660488128662109,
+              0.49995946884155273,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "OuterTrail5"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "InnerTrail0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              180.00001525878906,
+              116.99999237060547,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "InnerTrail0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect10_0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              131,
+              -172,
+              0.8660072684288025,
+              -0.5000314116477966,
+              0,
+              -0.5000314116477966,
+              -0.8660072684288025,
+              0,
+              0,
+              0,
+              -1
+            ]
+          },
+          "Name": "FlameEffect10_0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "OuterTrail1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              -68.84906005859375,
+              170.24998474121094,
+              116.99999237060547,
+              -0.49995946884155273,
+              0.8660488128662109,
+              0,
+              -0.8660488128662109,
+              -0.49995946884155273,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "OuterTrail1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "ParticleEmitter",
+        "name": "Fire",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              50,
+              50
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              360,
+              360
+            ]
+          },
+          "LockedToPart": false,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0.13253000378608704,
+                0.543749988079071,
+                0
+              ],
+              [
+                0.3209199905395508,
+                0.737500011920929,
+                0
+              ],
+              [
+                0.38773301243782043,
+                0,
+                0
+              ],
+              [
+                0.46878400444984436,
+                0.7250000238418579,
+                0
+              ],
+              [
+                0.5224530100822449,
+                0.45625001192092896,
+                0
+              ],
+              [
+                0.6155530214309692,
+                0.637499988079071,
+                0
+              ],
+              [
+                0.6396499872207642,
+                0,
+                0
+              ],
+              [
+                0.7447969913482666,
+                0.5249999761581421,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 0.8600000143051147,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0.33333298563957214,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    0.36470600962638855,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              50,
+              50
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                3,
+                0
+              ],
+              [
+                1,
+                3,
+                0
+              ]
+            ]
+          },
+          "Enabled": true,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              -0.30000001192092896,
+              0,
+              0.8999999761581421
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              5,
+              9
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 111111110656,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Top"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Fire",
+          "Texture": "http://www.roblox.com/asset/?id=248625108",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              4,
+              9
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect3_1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              50.00006103515625,
+              44.39741134643555,
+              -2.0000076293945312,
+              -0.000020503997802734375,
+              -0.8660606145858765,
+              0.49993896484375,
+              0.000011861324310302734,
+              -0.49993896484375,
+              -0.8660606145858765,
+              1,
+              -0.00001182776759378612,
+              0.000020523373677860945
+            ]
+          },
+          "Name": "FlameEffect3_1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "OuterTrail4",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              68.84893798828125,
+              90.74998474121094,
+              116.99999237060547,
+              -0.49995946884155273,
+              0.8660488128662109,
+              0,
+              -0.8660488128662109,
+              -0.49995946884155273,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "OuterTrail4"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect5_1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              50,
+              217.60255432128906,
+              -2,
+              -0.000020503997802734375,
+              0.8660606145858765,
+              0.49993896484375,
+              -0.000011861324310302734,
+              -0.49993896484375,
+              0.8660606145858765,
+              1,
+              0.00001182776759378612,
+              0.000020523373677860945
+            ]
+          },
+          "Name": "FlameEffect5_1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect11_0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              131,
+              -172,
+              0.8660072684288025,
+              0.5000314116477966,
+              0,
+              0.5000314116477966,
+              -0.8660072684288025,
+              0,
+              0,
+              0,
+              -1
+            ]
+          },
+          "Name": "FlameEffect11_0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "BigDiamondCenter",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              52,
+              130.5,
+              -63.5,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "BigDiamondCenter"
+        }
+      },
+      {
+        "parent": 65,
+        "class": "ParticleEmitter",
+        "name": "Flare",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.75,
+              1.25
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "LockedToPart": true,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.5,
+                0.25,
+                0.25
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                -0.5,
+                0.5
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                35,
+                0
+              ],
+              [
+                1,
+                35,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 5,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Right"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Flare",
+          "Texture": "rbxassetid://68942583",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect2_0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              131.00001525878906,
+              -172,
+              -0.49995946884155273,
+              -0.8660488128662109,
+              0,
+              -0.8660488128662109,
+              0.49995946884155273,
+              0,
+              0,
+              0,
+              -1
+            ]
+          },
+          "Name": "FlameEffect2_0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect3_0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              130.99998474121094,
+              -172,
+              0.49995946884155273,
+              -0.8660488128662109,
+              0,
+              -0.8660488128662109,
+              -0.49995946884155273,
+              0,
+              0,
+              0,
+              -1
+            ]
+          },
+          "Name": "FlameEffect3_0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect10_1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              86.6025390625,
+              80.99998474121094,
+              -2,
+              -0.00002062320891127456,
+              -0.4999746084213257,
+              0.8660401105880737,
+              0.000005528331257664831,
+              -0.8660401105880737,
+              -0.4999746084213257,
+              1,
+              -0.0000055233240345842205,
+              0.000020624551325454377
+            ]
+          },
+          "Name": "FlameEffect10_1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect8_1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              -86.6025390625,
+              81.00001525878906,
+              -2.0000076293945312,
+              -0.00002062320891127456,
+              -0.4999745488166809,
+              -0.8660401105880737,
+              -0.000005528331257664831,
+              0.8660401105880737,
+              -0.4999745488166809,
+              1,
+              -0.000005523323125089519,
+              -0.000020624551325454377
+            ]
+          },
+          "Name": "FlameEffect8_1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect11_1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              86.60260009765625,
+              181.00003051757812,
+              -2,
+              -0.00002062320891127456,
+              0.4999746084213257,
+              0.8660401105880737,
+              -0.000005528331257664831,
+              -0.8660401105880737,
+              0.4999746084213257,
+              1,
+              0.0000055233240345842205,
+              0.000020624551325454377
+            ]
+          },
+          "Name": "FlameEffect11_1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "BaseFrontOffset",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              131.00001525878906,
+              -182,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "BaseFrontOffset"
+        }
+      },
+      {
+        "parent": 72,
+        "class": "ParticleEmitter",
+        "name": "Shockwave",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.5,
+              0.75
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              5,
+              5
+            ]
+          },
+          "LockedToPart": false,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.10000000149011612,
+                0,
+                0
+              ],
+              [
+                0.5,
+                0.10000000149011612,
+                0.10000000149011612
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    1,
+                    1
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    0.6666669845581055,
+                    1,
+                    1
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": -1,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                5,
+                0
+              ],
+              [
+                1,
+                10,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              -360,
+              360
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "VelocityPerpendicular"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 0,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Front"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Shockwave",
+          "Texture": "rbxassetid://6569118042",
+          "ZOffset": 1,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              -180,
+              180
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect8_0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              131.00003051757812,
+              -172,
+              -0.8660073280334473,
+              -0.5000313520431519,
+              0,
+              -0.5000313520431519,
+              0.8660073280334473,
+              0,
+              0,
+              0,
+              -1
+            ]
+          },
+          "Name": "FlameEffect8_0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect5_0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              130.99998474121094,
+              -172,
+              0.49995946884155273,
+              0.8660488128662109,
+              0,
+              0.8660488128662109,
+              -0.49995946884155273,
+              0,
+              0,
+              0,
+              -1
+            ]
+          },
+          "Name": "FlameEffect5_0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "DiamondCenter",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              -220.5,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "DiamondCenter"
+        }
+      },
+      {
+        "parent": 76,
+        "class": "ParticleEmitter",
+        "name": "Flare",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.75,
+              1.25
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "LockedToPart": true,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.5,
+                0.25,
+                0.25
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                -0.5,
+                0.5
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                35,
+                0
+              ],
+              [
+                1,
+                35,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 5,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Right"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Flare",
+          "Texture": "rbxassetid://68942583",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "HandleTrail0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              61.999996185302734,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "HandleTrail0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect4_1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              100,
+              131,
+              -2,
+              0,
+              0,
+              1,
+              0,
+              -1,
+              0,
+              1,
+              0,
+              0
+            ]
+          },
+          "Name": "FlameEffect4_1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Part",
+        "name": "HammerBaseOutline",
+        "properties": {
+          "Reflectance": 0,
+          "CanCollide": false,
+          "Color": {
+            "t": "Color3",
+            "v": [
+              0.6392157077789307,
+              0.6352941393852234,
+              0.6470588445663452
+            ]
+          },
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0.0001220703125,
+              130.0003662109375,
+              -0.0000152587890625,
+              1.0000030994415283,
+              0,
+              0,
+              0,
+              1.0000030994415283,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "CanTouch": false,
+          "Massless": true,
+          "CastShadow": true,
+          "Transparency": 1,
+          "Name": "HammerBaseOutline",
+          "Anchored": false,
+          "CanQuery": false,
+          "Material": {
+            "e": "Material",
+            "t": "EnumItem",
+            "v": "Plastic"
+          },
+          "Shape": {
+            "e": "PartType",
+            "t": "EnumItem",
+            "v": "Block"
+          },
+          "Size": {
+            "t": "Vector3",
+            "v": [
+              160,
+              160,
+              265
+            ]
+          }
+        }
+      },
+      {
+        "parent": 80,
+        "class": "ParticleEmitter",
+        "name": "Appearance",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Surface"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.5,
+              2
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              90,
+              90
+            ]
+          },
+          "LockedToPart": false,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              25
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0.5009999871253967,
+                4,
+                2.5
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 0,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Left"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Appearance",
+          "Texture": "rbxassetid://5825681337",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Cylinder"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "parent": 80,
+        "class": "WeldConstraint",
+        "name": "WeldConstraint",
+        "properties": {
+          "Enabled": true,
+          "Part1": {
+            "t": "Ref",
+            "v": 25
+          },
+          "Name": "WeldConstraint",
+          "Part0": {
+            "t": "Ref",
+            "v": 80
+          }
+        }
+      },
+      {
+        "parent": 80,
+        "class": "ParticleEmitter",
+        "name": "Sparkles",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.5,
+              1
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              45,
+              45
+            ]
+          },
+          "LockedToPart": false,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.10000000149011612,
+                0,
+                0
+              ],
+              [
+                0.8999999761581421,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              10,
+              10
+            ]
+          },
+          "Brightness": 10,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0.5,
+                9,
+                1
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 50,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Right"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Sparkles",
+          "Texture": "rbxassetid://8120666025",
+          "ZOffset": 20,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Cylinder"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "InnerTrail1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              81.00001525878906,
+              116.99999237060547,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "InnerTrail1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect12_0",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              131,
+              -172,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              -1
+            ]
+          },
+          "Name": "FlameEffect12_0"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "ParticleEmitter",
+        "name": "Fire",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              1
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              360,
+              360
+            ]
+          },
+          "LockedToPart": false,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0.13253000378608704,
+                0.543749988079071,
+                0
+              ],
+              [
+                0.3209199905395508,
+                0.737500011920929,
+                0
+              ],
+              [
+                0.38773301243782043,
+                0,
+                0
+              ],
+              [
+                0.46878400444984436,
+                0.7250000238418579,
+                0
+              ],
+              [
+                0.5224530100822449,
+                0.45625001192092896,
+                0
+              ],
+              [
+                0.6155530214309692,
+                0.637499988079071,
+                0
+              ],
+              [
+                0.6396499872207642,
+                0,
+                0
+              ],
+              [
+                0.7447969913482666,
+                0.5249999761581421,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 0.8600000143051147,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0.33333298563957214,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    0.36470600962638855,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              50,
+              50
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                3.3125,
+                0
+              ],
+              [
+                0.12267299741506577,
+                2.8125,
+                0
+              ],
+              [
+                0.17853200435638428,
+                2.6875,
+                0
+              ],
+              [
+                0.26834601163864136,
+                2.5625,
+                0
+              ],
+              [
+                0.4293540120124817,
+                2.3125,
+                0
+              ],
+              [
+                0.5761229991912842,
+                2.1875,
+                0
+              ],
+              [
+                0.7437019944190979,
+                1.75,
+                0
+              ],
+              [
+                0.9047099947929382,
+                0.4375,
+                0
+              ],
+              [
+                1,
+                0.125,
+                0
+              ]
+            ]
+          },
+          "Enabled": true,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              8,
+              6,
+              6
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              5,
+              9
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 111111110656,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Top"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Fire",
+          "Texture": "http://www.roblox.com/asset/?id=248625108",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Box"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              4,
+              9
+            ]
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "FlameEffect1_1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              -100,
+              131.00001525878906,
+              -2.0000076293945312,
+              0,
+              0,
+              -1,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0
+            ]
+          },
+          "Name": "FlameEffect1_1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Attachment",
+        "name": "HandleTrail1",
+        "properties": {
+          "Visible": false,
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              -204,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "Name": "HandleTrail1"
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Part",
+        "name": "HammerHandleBase",
+        "properties": {
+          "Reflectance": 0,
+          "CanCollide": false,
+          "Color": {
+            "t": "Color3",
+            "v": [
+              0.6392157077789307,
+              0.6352941393852234,
+              0.6470588445663452
+            ]
+          },
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0.0001220703125,
+              -81.500244140625,
+              -0.0000152587890625,
+              1.0000030994415283,
+              0,
+              0,
+              0,
+              0,
+              1.0000030994415283,
+              0,
+              -1,
+              0
+            ]
+          },
+          "CanTouch": false,
+          "Massless": true,
+          "CastShadow": true,
+          "Transparency": 1,
+          "Name": "HammerHandleBase",
+          "Anchored": false,
+          "CanQuery": false,
+          "Material": {
+            "e": "Material",
+            "t": "EnumItem",
+            "v": "Plastic"
+          },
+          "Shape": {
+            "e": "PartType",
+            "t": "EnumItem",
+            "v": "Block"
+          },
+          "Size": {
+            "t": "Vector3",
+            "v": [
+              40,
+              40,
+              300
+            ]
+          }
+        }
+      },
+      {
+        "parent": 89,
+        "class": "ParticleEmitter",
+        "name": "Appearance",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Surface"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              0.5,
+              2
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              90,
+              90
+            ]
+          },
+          "LockedToPart": false,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 0,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              25
+            ]
+          },
+          "Brightness": 1,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0.5009999871253967,
+                4,
+                2.5
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 0,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Left"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Appearance",
+          "Texture": "rbxassetid://5825681337",
+          "ZOffset": 0,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Cylinder"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "parent": 89,
+        "class": "WeldConstraint",
+        "name": "WeldConstraint",
+        "properties": {
+          "Enabled": true,
+          "Part1": {
+            "t": "Ref",
+            "v": 25
+          },
+          "Name": "WeldConstraint",
+          "Part0": {
+            "t": "Ref",
+            "v": 89
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "MeshPart",
+        "name": "Diamonds",
+        "properties": {
+          "Color": {
+            "t": "Color3",
+            "v": [
+              1,
+              0,
+              0
+            ]
+          },
+          "Reflectance": 0,
+          "CanCollide": false,
+          "TextureID": "",
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0,
+              -5.87664794921875,
+              0,
+              1.0000030994415283,
+              0,
+              0,
+              0,
+              1.0000030994415283,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "CanTouch": false,
+          "MeshId": "rbxassetid://11308394937",
+          "Massless": false,
+          "Transparency": 0.10000000149011612,
+          "Name": "Diamonds",
+          "CanQuery": false,
+          "Anchored": false,
+          "Material": {
+            "e": "Material",
+            "t": "EnumItem",
+            "v": "Glass"
+          },
+          "CastShadow": true,
+          "Size": {
+            "t": "Vector3",
+            "v": [
+              128.677001953125,
+              450.52099609375,
+              249.093994140625
+            ]
+          }
+        }
+      },
+      {
+        "parent": 92,
+        "class": "WeldConstraint",
+        "name": "WeldConstraint",
+        "properties": {
+          "Enabled": true,
+          "Part1": {
+            "t": "Ref",
+            "v": 25
+          },
+          "Name": "WeldConstraint",
+          "Part0": {
+            "t": "Ref",
+            "v": 92
+          }
+        }
+      },
+      {
+        "parent": 25,
+        "class": "Part",
+        "name": "HammerBase",
+        "properties": {
+          "Reflectance": 0,
+          "CanCollide": false,
+          "Color": {
+            "t": "Color3",
+            "v": [
+              0.6392157077789307,
+              0.6352941393852234,
+              0.6470588445663452
+            ]
+          },
+          "CFrame": {
+            "t": "CFrame",
+            "v": [
+              0.0001220703125,
+              294.275146484375,
+              0,
+              1.0000030994415283,
+              0,
+              0,
+              0,
+              1.0000030994415283,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "CanTouch": false,
+          "Massless": true,
+          "CastShadow": true,
+          "Transparency": 1,
+          "Name": "HammerBase",
+          "Anchored": false,
+          "CanQuery": false,
+          "Material": {
+            "e": "Material",
+            "t": "EnumItem",
+            "v": "Plastic"
+          },
+          "Shape": {
+            "e": "PartType",
+            "t": "EnumItem",
+            "v": "Block"
+          },
+          "Size": {
+            "t": "Vector3",
+            "v": [
+              120.08599853515625,
+              122.92401123046875,
+              222.37298583984375
+            ]
+          }
+        }
+      },
+      {
+        "parent": 94,
+        "class": "ParticleEmitter",
+        "name": "Flames",
+        "properties": {
+          "ShapeStyle": {
+            "e": "ParticleEmitterShapeStyle",
+            "t": "EnumItem",
+            "v": "Volume"
+          },
+          "FlipbookFramerate": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              1
+            ]
+          },
+          "LightInfluence": 0,
+          "Lifetime": {
+            "t": "NumberRange",
+            "v": [
+              1,
+              3
+            ]
+          },
+          "FlipbookLayout": {
+            "e": "ParticleFlipbookLayout",
+            "t": "EnumItem",
+            "v": "None"
+          },
+          "SpreadAngle": {
+            "t": "Vector2",
+            "v": [
+              45,
+              45
+            ]
+          },
+          "LockedToPart": false,
+          "Transparency": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0.25,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ]
+          },
+          "LightEmission": 1,
+          "WindAffectsDrag": false,
+          "Color": {
+            "t": "ColorSequence",
+            "v": [
+              [
+                0,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              [
+                1,
+                {
+                  "t": "Color3",
+                  "v": [
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            ]
+          },
+          "Drag": 1,
+          "FlipbookStartRandom": false,
+          "TimeScale": 1,
+          "Squash": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "Speed": {
+            "t": "NumberRange",
+            "v": [
+              0,
+              25
+            ]
+          },
+          "Brightness": 2,
+          "Size": {
+            "t": "NumberSequence",
+            "v": [
+              [
+                0,
+                50,
+                0
+              ],
+              [
+                1,
+                50,
+                0
+              ]
+            ]
+          },
+          "Enabled": false,
+          "Acceleration": {
+            "t": "Vector3",
+            "v": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RotSpeed": {
+            "t": "NumberRange",
+            "v": [
+              -180,
+              180
+            ]
+          },
+          "Orientation": {
+            "e": "ParticleOrientation",
+            "t": "EnumItem",
+            "v": "FacingCamera"
+          },
+          "ShapeInOut": {
+            "e": "ParticleEmitterShapeInOut",
+            "t": "EnumItem",
+            "v": "Outward"
+          },
+          "Rate": 0,
+          "EmissionDirection": {
+            "e": "NormalId",
+            "t": "EnumItem",
+            "v": "Right"
+          },
+          "VelocityInheritance": 0,
+          "ShapePartial": 1,
+          "Name": "Flames",
+          "Texture": "http://www.roblox.com/asset/?id=9482255913",
+          "ZOffset": -100,
+          "FlipbookMode": {
+            "e": "ParticleFlipbookMode",
+            "t": "EnumItem",
+            "v": "Loop"
+          },
+          "Shape": {
+            "e": "ParticleEmitterShape",
+            "t": "EnumItem",
+            "v": "Cylinder"
+          },
+          "Rotation": {
+            "t": "NumberRange",
+            "v": [
+              -180,
+              180
+            ]
+          }
+        }
+      },
+      {
+        "parent": 94,
+        "class": "WeldConstraint",
+        "name": "WeldConstraint",
+        "properties": {
+          "Enabled": true,
+          "Part1": {
+            "t": "Ref",
+            "v": 25
+          },
+          "Name": "WeldConstraint",
+          "Part0": {
+            "t": "Ref",
+            "v": 94
+          }
+        }
+      }
+    ],
+    "nodeCount": 96,
+    "rootName": "DiamondHammer",
+    "rootClass": "Tool"
+  }
+}
