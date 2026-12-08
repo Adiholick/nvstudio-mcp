@@ -33,7 +33,7 @@ return function(targetInstance, data, ctx, targetPath)
 		return { status = "error", error = "Clip animasi tidak ditemukan di AnimSaves rig '" .. rigInfo.model.Name .. "'." }
 	end
 
-	local kfs = Dispatcher.readKeyframeSequence(rigInfo, seq)
+	local kfs = Dispatcher.readClip(rigInfo, seq)
 	if #kfs == 0 then
 		return { status = "error", error = "Clip '" .. seq.Name .. "' tidak memiliki keyframe." }
 	end

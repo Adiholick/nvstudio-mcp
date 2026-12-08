@@ -9,7 +9,7 @@ import { validateLuauSyntax } from "../dist/luau-validator.js";
 
 test("all registered tools have unique names, valid inputSchema, and handlers", () => {
   const seen = new Set<string>();
-  assert.ok(TOOLS.length >= 40, `Expected >= 40 tools, got ${TOOLS.length}`);
+  assert.ok(TOOLS.length >= 55, `Expected >= 55 tools in v4, got ${TOOLS.length}`);
   for (const mod of ALL_TOOL_MODULES) {
     const { name, inputSchema, description } = mod.definition;
     assert.ok(name && !seen.has(name), `Duplicate or empty tool name: ${name}`);
@@ -53,6 +53,24 @@ test("all Studio skill lua files exist for v3 commands", () => {
     "get_scene_context.lua",
     "undo_last.lua",
     "run_self_tests.lua",
+    "spatial_query.lua",
+    "focus_camera.lua",
+    "analyze_script_graph.lua",
+    "transaction_manager.lua",
+    "run_module_test.lua",
+    "nv_facs_expressions.lua",
+    "nv_spring_dynamics.lua",
+    "nv_fabrik_ik.lua",
+    "nv_curve_builder.lua",
+    "convert_animation_format.lua",
+    "blend_animations.lua",
+    "retarget_animation.lua",
+    "play_preview.lua",
+    "nv_color_harmony.lua",
+    "nv_vfx_mesh_layers.lua",
+    "compose_vfx_sequence.lua",
+    "play_vfx_sequence.lua",
+    "generate_vfx_variants.lua",
   ];
   for (const file of requiredSkills) {
     assert.ok(fs.existsSync(path.join(pluginDir, file)), `Missing studio-plugin/${file}`);

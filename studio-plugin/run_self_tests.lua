@@ -17,6 +17,12 @@ local Dispatcher = require(script.Parent:WaitForChild("nv_anim_dispatcher"))
 local Serializer = require(script.Parent:WaitForChild("nv_vfx_serializer"))
 local Composer = require(script.Parent:WaitForChild("nv_vfx_composer"))
 local LintVfx = require(script.Parent:WaitForChild("lint_vfx"))
+local CurveBuilder = require(script.Parent:WaitForChild("nv_curve_builder"))
+local SpringDynamics = require(script.Parent:WaitForChild("nv_spring_dynamics"))
+local FABRIK = require(script.Parent:WaitForChild("nv_fabrik_ik"))
+local BlendAnim = require(script.Parent:WaitForChild("blend_animations"))
+local ComposeSeq = require(script.Parent:WaitForChild("compose_vfx_sequence"))
+local InspectAnim = require(script.Parent:WaitForChild("inspect_animation"))
 
 -- Bangun rig R15 sintetis minimal untuk pengujian tanpa bergantung isi Workspace
 local function makeTempR15Rig(parent)
@@ -221,6 +227,87 @@ return function(targetInstance, data, ctx, targetPath)
 				assert(lint.status == "success" and #lint.result.issues == 0,
 					"Archetype " .. arch .. " memiliki lint issues: " .. table.concat(lint.result.issues or {}, "; "))
 			end
+		end)
+
+		-- Test 7 (v4): CurveAnimation + FACS FaceControls round-trip
+		runTest("v4_curve_animation_and_facs", function()
+			local rig = makeTempR15Rig(tempFolder)
+			local info = Kinematics.inspectRig(rig)
+			local res = Dispatcher.createAnimation(rig, "heavy_slash", {
+				clipName = "CurveSlash",
+				format = "CurveAnimation",
+				expression = "battle_shout",
+			})
+			assert(res.status == "success" and res.result.format == "CurveAnimation", "CurveAnimation gagal dibuat")
+			local curveAnim = rig.AnimSaves:FindFirstChild("CurveSlash")
+			assert(curveAnim and curveAnim:IsA("CurveAnimation"), "Instance bukan CurveAnimation")
+			assert(curveAnim:FindFirstChild("FaceControls", true) ~= nil, "FaceControls FACS hilang")
+			local dur = CurveBuilder.getCurveMetadata(curveAnim)
+			assert(dur > 0.5, "Durasi CurveAnimation terlalu kecil")
+			local sampled, facs = CurveBuilder.sampleCurveAtTime(info, curveAnim, dur * 0.4)
+			assert(sampled["RightShoulder"] ~= nil, "Sampling RightShoulder gagal")
+			assert(facs["JawDrop"] and facs["JawDrop"] > 0.1, "Sampling FACS JawDrop gagal")
+			-- Regresi Bug #1: inspect_animation wajib membaca CurveAnimation (>0 keyframe)
+			local insp = InspectAnim(rig, { clip = "CurveSlash" }, ctx, rig:GetFullName())
+			assert(insp.status == "success" and insp.result.keyframeCount > 0 and insp.result.format == "CurveAnimation",
+				"inspect_animation gagal membaca CurveAnimation")
+		end)
+
+		-- Test 8 (v4): Spring-Damper physics baker konvergen (bebas NaN / ledakan)
+		runTest("v4_spring_dynamics_convergence", function()
+			local stepInput = {}
+			for i = 1, 60 do stepInput[i] = i < 10 and 0 or 1.0 end
+			local out = SpringDynamics.simulateChannel(stepInput, 1 / 30, 3.0, 0.6, 0.5)
+			assert(#out == 60, "Jumlah sampel tidak cocok")
+			for i = 1, 60 do
+				assert(out[i] == out[i] and math.abs(out[i]) < 5, "Spring tidak stabil pada sampel " .. i)
+			end
+			assert(math.abs(out[60] - 1.0) < 0.08, "Spring tidak konvergen ke target 1.0: " .. tostring(out[60]))
+		end)
+
+		-- Test 9 (v4): Multi-Bone FABRIK IK (Waist -> RightShoulder -> RightElbow)
+		runTest("v4_fabrik_multibone_ik", function()
+			local rig = makeTempR15Rig(tempFolder)
+			local info = Kinematics.inspectRig(rig)
+			local goalWorld = info.rootPart.CFrame:PointToWorldSpace(Vector3.new(1.4, 0.4, -1.3))
+			local solved, fInfo = FABRIK.solveChainDelta(info, {}, { "Waist", "RightShoulder", "RightElbow" }, goalWorld, { limits_mode = "clamp" })
+			assert(solved and solved["RightShoulder"] and solved["RightElbow"], "FABRIK gagal menghasilkan delta")
+			assert(fInfo.residualStuds < 0.4, "Residual FABRIK terlalu besar: " .. tostring(fInfo.residualStuds))
+		end)
+
+		-- Test 10 (v4): Body-Mask Blending (run_cycle + melee_slash -> run_slash)
+		runTest("v4_body_mask_blending", function()
+			local rig = makeTempR15Rig(tempFolder)
+			assert(Dispatcher.createAnimation(rig, "run_cycle", { clipName = "BaseRun" }).status == "success")
+			assert(Dispatcher.createAnimation(rig, "melee_slash", { clipName = "OverSlash" }).status == "success")
+			local blendRes = BlendAnim(rig, {
+				base_clip = "BaseRun",
+				overlay_clip = "OverSlash",
+				mask = "upper_body",
+				output_clip = "RunSlash",
+			}, ctx, rig:GetFullName())
+			assert(blendRes.status == "success", "blend_animations gagal: " .. tostring(blendRes.error))
+			assert(rig.AnimSaves:FindFirstChild("RunSlash") ~= nil, "Clip RunSlash tidak tersimpan")
+		end)
+
+		-- Test 11 (v4): Multi-Stage VFX Choreography Sequence + Mesh Layers + Lint
+		runTest("v4_vfx_sequence_and_mesh_layers", function()
+			local seqRes = ComposeSeq(tempFolder, {
+				name = "TestDomainSlash",
+				element = "lightning",
+				stages = {
+					{ t = 0.0, archetype = "charge_up", duration = 0.3 },
+					{ t = 0.3, archetype = "slash", duration = 0.4, mesh_layer = "crescent_arc", flash_bloom = 1.6 },
+					{ t = 0.4, archetype = "shockwave_ring", duration = 0.5, mesh_layer = "ground_crater", offset = { 10, 5, 0 } },
+				},
+			}, ctx, tempFolder:GetFullName())
+			assert(seqRes.status == "success", "compose_vfx_sequence gagal: " .. tostring(seqRes.error))
+			assert(seqRes.result.stageCount == 3, "Stage count harus 3")
+			assert(seqRes.result.lint and #seqRes.result.lint.issues == 0, "VFX sequence punya lint issues")
+			-- Regresi Bug #2: part mesh_layer harus berada di dekat offset (10, 5, 0), bukan tertinggal di (0,0,0)
+			local rock = tempFolder:FindFirstChild("CraterRock_1", true)
+			assert(rock and rock:IsA("BasePart") and (rock.Position - Vector3.new(10, 5, 0)).Magnitude < 6,
+				"MeshLayer CraterRock_1 tertinggal di origin dan tidak mengikuti offset stage!")
 		end)
 	end)
 

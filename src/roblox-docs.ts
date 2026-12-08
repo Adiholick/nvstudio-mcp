@@ -31,18 +31,45 @@ function getCategoryFolder(cat: string): CategoryType {
   return 'classes';
 }
 
-function getCachePath(category: string, name: string): string {
-  const catFolder = path.join(CACHE_DIR, category);
+const SAFE_DOC_QUERY_RE = /^[A-Za-z0-9_-]+$/;
+
+export function isValidDocQuery(query: string): boolean {
+  if (typeof query !== 'string') return false;
+  const trimmed = query.trim();
+  return trimmed.length > 0 && trimmed.length <= 128 && SAFE_DOC_QUERY_RE.test(trimmed);
+}
+
+function getCachePath(category: CategoryType, name: string): string {
+  if (!CATEGORIES.includes(category)) {
+    throw new Error(`Kategori dokumentasi tidak valid: '${category}'`);
+  }
+  if (!isValidDocQuery(name)) {
+    throw new Error(`Query dokumentasi tidak valid: '${name}'`);
+  }
+  const catFolder = path.resolve(CACHE_DIR, category);
   if (!fs.existsSync(catFolder)) {
     fs.mkdirSync(catFolder, { recursive: true });
   }
-  return path.join(catFolder, `${name}.yaml`);
+  const resolved = path.resolve(catFolder, `${name}.yaml`);
+  if (!resolved.startsWith(catFolder + path.sep)) {
+    throw new Error('Path traversal terdeteksi pada cache dokumentasi.');
+  }
+  return resolved;
 }
 
 async function fetchFromNetwork(category: CategoryType, query: string): Promise<string | null> {
-  const url = `${BASE_URL}/${category}/${query}.yaml`;
+  if (!CATEGORIES.includes(category) || !isValidDocQuery(query)) {
+    return null;
+  }
+  const url = `${BASE_URL}/${category}/${encodeURIComponent(query)}.yaml`;
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': 'nvstudio-mcp-roblox-docs' } });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'nvstudio-mcp-roblox-docs' },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
     if (!res.ok) return null;
     return await res.text();
   } catch {
@@ -51,8 +78,11 @@ async function fetchFromNetwork(category: CategoryType, query: string): Promise<
 }
 
 async function resolveDocYaml(query: string, categoryFilter: string = 'auto'): Promise<{ yamlText: string; category: CategoryType } | null> {
-  // Normalize query casing (capitalized first letter standard)
+  // Validasi ketat query (hanya karakter identifier aman, anti path traversal)
   const normalizedQuery = query.trim();
+  if (!isValidDocQuery(normalizedQuery)) {
+    return null;
+  }
 
   const searchCategories: CategoryType[] = categoryFilter !== 'auto'
     ? [getCategoryFolder(categoryFilter)]

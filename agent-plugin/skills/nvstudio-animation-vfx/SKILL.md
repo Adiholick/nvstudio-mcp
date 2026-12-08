@@ -9,16 +9,18 @@ Panduan resmi untuk AI Agent dalam memanfaatkan kemampuan pembuatan animasi kara
 
 ---
 
-## 1. Pembuatan & Iterasi Animasi Karakter (v3)
+## 1. Pembuatan & Iterasi Animasi Karakter (v4)
 
-> **Prinsip Emas v3:** `Pose.CFrame` = delta `Motor6D.Transform` (C0 rig tidak pernah dimodifikasi). Jika rig lama tercemar, panggil `reset_rig_pose`.
+> **Prinsip Emas:** `Pose.CFrame` = delta `Motor6D.Transform` (C0 rig tidak pernah dimodifikasi). Jika rig lama tercemar, panggil `reset_rig_pose`.
 
 ### Tool Animasi Lengkap:
-- **`animate_character`**: 17 resep aksi (`walk_cycle`, `run_cycle`, `idle_breath`, `crouch_idle`, `melee_slash`, `heavy_slash`, `punch`, `kick`, `combo_3hit`, `jump`, `dash`, `dodge_roll`, `block`, `cast_spell`, `hit_reaction`, `death`, `wave`) + `custom` (mendukung base `pose`, `angles`, `ik_goal`, `look_at`, `vfx_events`, `weight`, `mirror`, `plant_feet`, `overlap`, `breathing`, `limits_mode`). Mengembalikan objek `quality` (pelanggaran ROM, foot sliding, ground penetration, kecepatan sudut).
-- **`list_animations`** & **`inspect_animation`**: daftar & baca balik klip `AnimSaves` sebagai JSON delta-angles + quality report.
-- **`edit_animation`**: `retime`, `scale_intensity`, `mirror`, `set_loop`, `set_priority`, `set_easing`, `add_marker`, `remove_marker`, `plant_feet`, `splice_clips` (gabung beberapa klip jadi combo).
-- **`preview_animation`** & **`scrub_timeline`**: evaluasi pose klip pada waktu `t` via `Motor6D.Transform` (non-destruktif) + posisi end-effector 3D.
-- **`reset_rig_pose`**: pulihkan C0/C1 rest dan kosongkan `Transform`.
+- **`animate_character`**: mendukung `format: "KeyframeSequence"` maupun native **`"CurveAnimation"`** (`EulerRotationCurve` + tangent Catmull-Rom + `MarkerCurve` + saluran **`FaceControls` FACS** via `expression: "auto" | "angry" | "battle_shout" | "focused" | "pain" | "shock" | "smirk" | "happy" | "blink"`), **Spring-Damper secondary physics baking** (`spring: true`), 17 resep aksi + `custom` semantik (`pose`, `angles`, `ik_goal`, `look_at`, `vfx_events`, `weight`, `mirror`, `plant_feet`, `overlap`, `breathing`, `limits_mode`).
+- **`solve_limb_ik`**: analytical 2-link $O(1)$ atau multi-bone **`solver: "fabrik"`** (full-body reach & weapon-tip aiming via `tip_offset_local`).
+- **`convert_animation_format`**: konversi dua arah `KeyframeSequence` ↔ `CurveAnimation`.
+- **`blend_animations`**: gabungkan 2 clip dengan body-mask (`upper_body`, `lower_body`, `left_arm`, `right_arm`, `head`, `additive`) — misal `run_cycle` + `melee_slash` → `run_slash`.
+- **`retarget_animation`**: konversi `R15` ↔ `R6` + kompensasi rasio tinggi karakter.
+- **`play_preview`**: playback real-time 60fps di Edit Mode Viewport (animasi + FACS + pemicu VFX sinkron pada marker + framing kamera).
+- **`list_animations`**, **`inspect_animation`**, **`edit_animation`**, **`preview_animation`**, **`scrub_timeline`**, **`reset_rig_pose`**.
 
 ### Kaidah Kinematika Manusiawi & Pencegahan Dislokasi (Human-Like Rules):
 Saat menyusun pose kunci (`custom`) atau memilih parameter aksi, Anda WAJIB mematuhi kaidah biomekanik alami:
@@ -95,14 +97,12 @@ Gunakan tool `scan_vfx` pada Project A untuk mengekstrak seluruh hierarki partik
 
 ---
 
-## 6. Authoring, Tuning, Preview, Audit & Binding VFX (v2)
+## 6. Authoring, Choreography, Mesh Layers, Preview & Audit VFX (v3)
 
-- **`compose_vfx`**: bangun template Instance konkret 5-layer di `ReplicatedStorage.VFX.<Category>` dari 10 archetype (`slash`, `impact_burst`, `aura`, `projectile`, `explosion`, `charge_up`, `shockwave_ring`, `beam_laser`, `heal`, `lightning`) + `palette` + Attribute `EmitCount`/`EmitDelay`/`EmitDuration`.
-- **`tune_vfx`**: geser rona (`hue_shift_deg`), ganti `palette`, ubah `scale`, `intensity`, atau `time_scale` pada seluruh pohon VFX tanpa merakit ulang.
-- **`preview_vfx`**: picu burst menghormati `EmitCount`/`EmitDelay` dan nyalakan Beam/Trail/Light sementara lalu pulihkan otomatis.
-- **`lint_vfx`**: audit skor 0–100, estimasi puncak partikel, validitas Attachment & parent emitter, Light+Shadows.
-- **`bind_vfx_to_animation`**: sisipkan `KeyframeMarker` ke clip animasi + buat `ModuleScript` binder tipis di `ReplicatedStorage.NV_VFXBinders` (patuh Rule 11).
-- **`apply_vfx`** & **`get_vfx_details`**: pasang item dari database (`data/vfx/`, auto-tagged warna & budget) dalam mode `mount` (langsung aktif di BasePart/Attachment) atau `template` (ke Folder).
+- **`compose_vfx`**: bangun template Instance konkret 5-layer di `ReplicatedStorage.VFX.<Category>` dari 10 archetype + 9 **Elemental Color Harmony** (`fire`, `ice`, `lightning`, `void`, `holy`, `poison`, `wind`, `blood`, `cosmic`) + 5 **Animated Mesh Layer** (`shockwave_dome`, `shockwave_ring`, `crescent_arc`, `ground_crater`, `pillar_beam`) + **Flipbook** + Attribute `EmitCount`/`EmitDelay`/`EmitDuration`.
+- **`compose_vfx_sequence`** & **`play_vfx_sequence`**: rakit koreografi VFX multi-tahap (Charge → Slash/Mesh/Bloom Flash → Crater → Impact) dan putar secara real-time sinkron dengan rig animasi (`sync_rig`/`sync_clip`).
+- **`generate_vfx_variants`**: buat 3 variasi VFX berdampingan di Workspace (Compact/Balanced/Cinematic atau 3 elemen berbeda) + framing kamera otomatis.
+- **`tune_vfx`**, **`preview_vfx`**, **`lint_vfx`**, **`bind_vfx_to_animation`**, **`apply_vfx`**, **`get_vfx_details`**.
 
 ---
 

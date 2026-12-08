@@ -68,17 +68,15 @@ Sebelum menulis skrip Luau atau menggunakan API/Service yang belum pasti nama pr
 - Jika hanya ingin mengubah sebagian baris kode tanpa menimpa seluruh file skrip, gunakan `patch_script_source` dengan parameter `search` dan `replacement`.
 - Untuk penggantian skrip utuh, gunakan `update_script_source` (otomatis dicek oleh AST Validator di Node.js untuk mencegah syntax error fatal).
 
-## Orientasi, Undo & Verifikasi Mandiri (v3.0)
+## Orientasi Spasial, Graf Skrip, Transaksi & Verifikasi Mandiri (v4.0)
 - **`get_scene_context`**: orientasi scene dalam 1 panggilan (mode Edit/Play, seleksi aktif, daftar rig + clip + status polusi C0, kontainer VFX, dan status Undo).
-- **`undo_last`**: setiap operasi mutasi otomatis dibungkus 1 waypoint `ChangeHistoryService`; panggil `undo_last` untuk Ctrl+Z satu langkah.
-- **`run_self_tests`**: jalankan suite self-test Luau otomatis langsung di Roblox Studio untuk memverifikasi engine animasi, IK, ROM, dan VFX serializer.
-- **MCP Resources & Prompts**: baca `nvstudio://joint-limits/R15`, `nvstudio://pose-library`, `nvstudio://vfx/catalog` atau gunakan prompt `animate_attack_with_vfx`, `build_skill_vfx`, `repair_rig`, `port_vfx_between_places`.
+- **`spatial_query`** & **`focus_camera`**: raycast 3D, cek bounding box & tabrakan (`bounds_check`), tempel lantai otomatis (`ground_snap`), dan arahkan kamera Studio ke objek kerja.
+- **`analyze_script_graph`**: peta `require()`, deteksi circular require & module yatim, serta peta `RemoteEvent`/`RemoteFunction` (caller vs listener).
+- **`begin_transaction`** / **`end_transaction`** & **`undo_last`**: gabungkan beberapa operasi AI ke dalam 1 langkah Ctrl+Z atomik (atau rollback penuh).
+- **`run_module_test`** & **`run_self_tests`**: jalankan test `ModuleScript` terisolasi (auto-rollback) dan 12 suite self-test Luau di dalam Studio.
+- **MCP Resources & Prompts**: `nvstudio://joint-limits/{R15|R6}`, `nvstudio://pose-library`, `nvstudio://vfx/catalog`, serta prompt `choreograph_ultimate_skill`, `animate_attack_with_vfx`, `build_skill_vfx`, `repair_rig`, `port_vfx_between_places`.
 
-## Rigging, Animasi Karakter & Efek Visual (v3.0)
-nvstudio-mcp dilengkapi dengan rangkaian modular tripartit:
-1. **NV-Rig Engine** (lihat skill `nvstudio-rig-engine`):
-   - `inspect_rig`, `auto_rig`, `edit_rig_joint`, `weld_assembly`, `mirror_rig`, `reset_rig_pose`.
-2. **NV-Animation Engine v3** (lihat skill `nvstudio-animation-vfx`):
-   - `animate_character` (17 aksi + custom semantik dengan `ik_goal`/`look_at`/`pose`, ROM clamp, foot planting, quality report), `solve_limb_ik`, `list_animations`, `inspect_animation`, `edit_animation`, `preview_animation`, `scrub_timeline`.
-3. **NV-VFX Engine v2** (lihat skill `nvstudio-animation-vfx`):
-   - `compose_vfx` (10 archetype 5-layer konkret), `tune_vfx`, `preview_vfx`, `lint_vfx`, `bind_vfx_to_animation`, `scan_vfx`, `apply_vfx`, `list_vfx_database`, `get_vfx_details`, `delete_vfx`.
+## Rigging, Animasi Karakter v4 & Efek Visual v3 (v4.0)
+1. **NV-Rig Engine**: `inspect_rig`, `auto_rig`, `edit_rig_joint`, `weld_assembly`, `mirror_rig`, `reset_rig_pose`.
+2. **NV-Animation Engine v4**: `animate_character` (mendukung `KeyframeSequence` & native `CurveAnimation`, 17 resep + custom semantik `ik_goal`/`look_at`/`pose`, `spring` secondary physics baking, ekspresi FACS `FaceControls`, ROM clamp, foot planting, quality report), `solve_limb_ik` (analytical 2-link & multi-bone `fabrik` + `tip_offset_local`), `convert_animation_format`, `blend_animations` (body-mask), `retarget_animation` (`R15`↔`R6`), `play_preview` (real-time 60fps + sinkron VFX), `list_animations`, `inspect_animation`, `edit_animation`, `preview_animation`, `scrub_timeline`.
+3. **NV-VFX Engine v3**: `compose_vfx` (10 archetype + 9 elemental color harmony + 5 Animated Mesh Layer + Flipbook), `compose_vfx_sequence` & `play_vfx_sequence` (koreografi multi-tahap + Bloom flash + sinkron rig), `generate_vfx_variants` (3 variasi berdampingan), `tune_vfx`, `preview_vfx`, `lint_vfx`, `bind_vfx_to_animation`, `scan_vfx`, `apply_vfx`, `list_vfx_database`, `get_vfx_details`, `delete_vfx`.

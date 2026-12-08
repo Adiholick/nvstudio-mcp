@@ -82,6 +82,22 @@ Serializer.PROPERTY_WHITELISTS = PROPERTY_WHITELISTS
 
 local CONTAINER_CLASSES = { Folder = true, Model = true, Configuration = true }
 
+local ALLOWED_PROPS_BY_CLASS = {}
+for cls, propList in pairs(PROPERTY_WHITELISTS) do
+	local set = {}
+	for _, propName in ipairs(propList) do
+		set[propName] = true
+	end
+	ALLOWED_PROPS_BY_CLASS[cls] = set
+end
+for cls in pairs(CONTAINER_CLASSES) do
+	ALLOWED_PROPS_BY_CLASS[cls] = { Name = true }
+end
+
+local function isAllowedVfxClass(className)
+	return type(className) == "string" and (PROPERTY_WHITELISTS[className] ~= nil or CONTAINER_CLASSES[className] == true)
+end
+
 -- Properti yang ikut diskalakan oleh opsi `scale`, per class
 local SCALED_PROPS = {
 	ParticleEmitter = { Size = true, Speed = true, Acceleration = true },
@@ -463,28 +479,39 @@ function Serializer.deserialize(treeData, targetParent, options)
 	local createdCount = 0
 	local roots = {}
 
-	-- Pass 1: buat instance
+	-- Pass 1: buat instance (hanya class VFX/container dalam allowlist)
 	for i, node in ipairs(nodes) do
 		if not (mountMode and i == 1) then
-			local meshId = node.properties and node.properties.MeshId
-			local ok, inst = pcall(createInstance, node.class, meshId)
-			if ok and inst then
-				inst.Name = node.name or ("Node_" .. tostring(i))
-				createdNodes[i] = inst
-				createdCount += 1
+			if not isAllowedVfxClass(node.class) then
+				table.insert(errors, "ClassName tidak diizinkan untuk deserialisasi VFX pada node " .. i .. ": " .. tostring(node.class))
 			else
-				table.insert(errors, "Gagal membuat node " .. i .. " (" .. tostring(node.class) .. "): " .. tostring(inst))
+				local meshId = node.properties and node.properties.MeshId
+				local ok, inst = pcall(createInstance, node.class, meshId)
+				if ok and inst then
+					inst.Name = node.name or ("Node_" .. tostring(i))
+					createdNodes[i] = inst
+					createdCount += 1
+				else
+					table.insert(errors, "Gagal membuat node " .. i .. " (" .. tostring(node.class) .. "): " .. tostring(inst))
+				end
 			end
 		end
 	end
 
-	-- Pass 2: properti (Ref ditunda sampai semua node ada)
+	-- Pass 2: properti (Ref ditunda sampai semua node ada; dibatasi whitelist per class)
 	local refDeferred = {}
 	for i, node in ipairs(nodes) do
 		local inst = createdNodes[i]
 		if inst and type(node.properties) == "table" then
+			local allowedProps = ALLOWED_PROPS_BY_CLASS[node.class] or {}
 			local scaledProps = SCALED_PROPS[node.class] or {}
 			for propName, propData in pairs(node.properties) do
+				if not allowedProps[propName] then
+					if #warnings < 20 then
+						table.insert(warnings, string.format("Properti '%s' tidak ada di whitelist class '%s' (diabaikan)", tostring(propName), tostring(node.class)))
+					end
+					continue
+				end
 				if propName == "MeshId" and node.class == "MeshPart" then
 					continue
 				end

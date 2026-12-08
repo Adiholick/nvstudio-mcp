@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'fs';
 import { createServer } from 'http';
 import { Server as HttpServer } from 'http';
 import { Server } from 'socket.io';
@@ -14,10 +15,19 @@ import {
     broadcastWsEvent,
     selectWsPeer,
     cancelTaskDeadline,
+    isStaleWsAttempt,
     getWsPeersDetails,
 } from './ws-gateway';
-import { getRobloxDocs } from './roblox-docs';
+import { getRobloxDocs, isValidDocQuery } from './roblox-docs';
 import { getVfxDatabase } from './vfx-database';
+import {
+    initBridgeAuthToken,
+    getBridgeAuthToken,
+    getDashboardCsrfToken,
+    safeTokenEqual,
+    isAllowedLoopbackHost,
+    isAllowedLoopbackOrigin,
+} from './bridge-security';
 
 const { version: SERVER_VERSION } = require('../package.json');
 
@@ -402,39 +412,59 @@ function addLog(io: Server, type: ActivityLog['type'], message: string) {
 }
 
 /**
- * Membunuh proses zombie yang masih menyandera port tertentu.
+ * Membunuh proses zombie nvstudio-mcp yang masih menyandera port tertentu.
+ * Hanya menghentikan proses Node.js yang command line-nya terkonfirmasi sebagai nvstudio-mcp.
  */
 function killZombieOnPort(port: number): boolean {
     try {
         if (process.platform === 'win32') {
             const output = execSync(
-                `netstat -ano | findstr :${port} | findstr LISTENING`,
+                `netstat -ano | findstr :${port}`,
                 { encoding: 'utf8', timeout: 5000 }
             );
             const lines = output.trim().split('\n');
+            let killedAny = false;
             for (const line of lines) {
+                if (!/LISTENING/i.test(line)) continue;
                 const parts = line.trim().split(/\s+/);
                 const localAddress = parts[1];
                 if (!localAddress || !localAddress.endsWith(`:${port}`)) continue;
-                
+
                 const pid = parts[parts.length - 1];
-                if (pid && pid !== '0' && pid !== String(process.pid)) {
-                    try {
-                        execSync(`taskkill /F /PID ${pid}`, { encoding: 'utf8', timeout: 5000 });
-                        console.error(`[Bridge] Zombie process (PID ${pid}) pada port ${port} berhasil dihentikan.`);
-                    } catch { /* ignore if already dead */ }
-                }
+                if (!pid || !/^\d+$/.test(pid) || pid === '0' || pid === String(process.pid)) continue;
+
+                try {
+                    const cmdLine = execSync(
+                        `powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine"`,
+                        { encoding: 'utf8', timeout: 5000 }
+                    );
+                    if (!/nvstudio-mcp/i.test(cmdLine)) {
+                        console.error(`[Bridge] Port ${port} digunakan oleh proses lain (PID ${pid}), tidak dihentikan demi keamanan.`);
+                        continue;
+                    }
+                    execSync(`taskkill /F /PID ${pid}`, { encoding: 'utf8', timeout: 5000 });
+                    console.error(`[Bridge] Zombie process nvstudio-mcp (PID ${pid}) pada port ${port} berhasil dihentikan.`);
+                    killedAny = true;
+                } catch { /* ignore if already dead */ }
             }
-            return true;
+            return killedAny;
         } else {
             const output = execSync(`lsof -ti :${port}`, { encoding: 'utf8', timeout: 5000 });
             const pids = output.trim().split('\n');
+            let killedAny = false;
             for (const pid of pids) {
-                if (pid && pid !== String(process.pid)) {
-                    try { execSync(`kill -9 ${pid}`); } catch { /* ignore */ }
-                }
+                if (!pid || !/^\d+$/.test(pid) || pid === String(process.pid)) continue;
+                try {
+                    const cmdLine = execSync(`ps -p ${pid} -o args=`, { encoding: 'utf8', timeout: 5000 });
+                    if (!/nvstudio-mcp/i.test(cmdLine)) {
+                        console.error(`[Bridge] Port ${port} digunakan oleh proses lain (PID ${pid}), tidak dihentikan demi keamanan.`);
+                        continue;
+                    }
+                    execSync(`kill -9 ${pid}`);
+                    killedAny = true;
+                } catch { /* ignore */ }
             }
-            return true;
+            return killedAny;
         }
     } catch {
         return false;
@@ -444,9 +474,29 @@ function killZombieOnPort(port: number): boolean {
 export function startBridgeServer(port: number, isDaemon: boolean = false) {
     const app = express();
     const httpServer = createServer(app);
-    const io = new Server(httpServer, { cors: { origin: '*' } });
+    const io = new Server(httpServer, {
+        cors: {
+            origin: (origin, callback) => {
+                if (!origin || isAllowedLoopbackOrigin(origin, port)) {
+                    callback(null, true);
+                } else {
+                    callback(new Error('Origin tidak diizinkan'));
+                }
+            },
+        },
+    });
 
-    function handleTaskResponse(taskId: string, status: 'success' | 'error', result?: any, error?: string) {
+    function handleTaskResponse(taskId: string, status: 'success' | 'error', result?: any, error?: string, attempt?: number) {
+        if (!taskId) return;
+        if (isStaleWsAttempt(taskId, attempt)) {
+            return; // Abaikan zombie response dari attempt lama
+        }
+        cancelTaskDeadline(taskId, attempt);
+        const resolved = resolvePendingTask(taskId, status, result, error);
+        if (!resolved) {
+            return; // Abaikan respons duplikat / stale / taskId tidak valid
+        }
+        removePendingStreamTask(taskId);
         if (status === 'success') {
             successCount++;
             addLog(io, 'response', `Perintah selesai: ${String(result ?? '').substring(0, 120)}`);
@@ -454,9 +504,6 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
             errorCount++;
             addLog(io, 'error', `Gagal: ${error}`);
         }
-        removePendingStreamTask(taskId);
-        cancelTaskDeadline(taskId);
-        resolvePendingTask(taskId, status, result, error);
     }
 
     // Pasang WebSocket Gateway untuk duplex communication instan (/ws)
@@ -484,6 +531,10 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
         getServerVersion: () => SERVER_VERSION,
         isMcpConnected: () => mcpConnected,
         onRedispatchTask: (task, failedStudioId) => {
+            // Jika task dikunci secara eksplisit ke studioId tertentu, jangan pindahkan ke Studio lain!
+            if (task.studioId) {
+                return false;
+            }
             // Coba re-dispatch ke peer WS lain jika ada yang cocok
             const nextPeer = selectWsPeer({
                 placeId: task.placeId,
@@ -499,10 +550,68 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
             }
             return false;
         },
+    }, port);
+
+    // ── Middleware Keamanan: Validasi Host (Anti DNS Rebinding) & Origin (Anti CSRF) ──
+    app.use((req, res, next) => {
+        if (!isAllowedLoopbackHost(req.headers.host, port)) {
+            return res.status(403).json({ error: 'Forbidden: Host tidak diizinkan.' });
+        }
+        const origin = req.headers.origin;
+        if (origin !== undefined && !isAllowedLoopbackOrigin(origin, port)) {
+            return res.status(403).json({ error: 'Forbidden: Cross-origin request ditolak.' });
+        }
+        if (req.headers['sec-fetch-site'] === 'cross-site') {
+            return res.status(403).json({ error: 'Forbidden: Cross-site request ditolak.' });
+        }
+        next();
     });
 
+    const requireBridgeToken: express.RequestHandler = (req, res, next) => {
+        const expected = getBridgeAuthToken();
+        const provided = (req.headers['x-nvstudio-token'] as string | undefined)
+            || (req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7).trim() : undefined);
+        if (!safeTokenEqual(provided, expected)) {
+            return res.status(401).json({ error: 'Unauthorized: Token autentikasi bridge tidak valid atau tidak disertakan.' });
+        }
+        next();
+    };
+
+    const requireDashboardOrBridgeAuth: express.RequestHandler = (req, res, next) => {
+        const bridgeToken = (req.headers['x-nvstudio-token'] as string | undefined)
+            || (req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7).trim() : undefined);
+        if (safeTokenEqual(bridgeToken, getBridgeAuthToken())) {
+            return next();
+        }
+        const csrfHeader = req.headers['x-nvstudio-csrf'] as string | undefined;
+        if (safeTokenEqual(csrfHeader, getDashboardCsrfToken())) {
+            return next();
+        }
+        return res.status(403).json({ error: 'Forbidden: Header autentikasi/CSRF tidak valid.' });
+    };
+
     app.use(express.json({ limit: '50mb' }));
-    app.use(express.static(path.join(__dirname, '../public')));
+
+    // Sajikan dashboard HTML dengan injeksi token CSRF per sesi
+    const publicDir = path.join(__dirname, '../public');
+    const serveDashboardHtml: express.RequestHandler = (_req, res) => {
+        try {
+            const htmlPath = path.join(publicDir, 'index.html');
+            const rawHtml = fs.readFileSync(htmlPath, 'utf8');
+            const injected = rawHtml.replace(
+                '</head>',
+                `    <meta name="nv-csrf" content="${getDashboardCsrfToken()}">\n</head>`
+            );
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.send(injected);
+        } catch (err: any) {
+            res.status(500).send('Gagal memuat dashboard: ' + err.message);
+        }
+    };
+    app.get('/', serveDashboardHtml);
+    app.get('/index.html', serveDashboardHtml);
+    app.use(express.static(publicDir, { index: false }));
 
     let dashboardOpened = false;
 
@@ -533,6 +642,9 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
             const category = req.query.category ? String(req.query.category).trim() : 'auto';
             if (!query) {
                 return res.status(400).json({ error: "Parameter 'query' wajib diisi." });
+            }
+            if (!isValidDocQuery(query)) {
+                return res.status(400).json({ error: "Parameter 'query' mengandung karakter tidak valid." });
             }
             const result = await getRobloxDocs(query, member, category);
             res.json({ success: true, result });
@@ -574,23 +686,34 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
         }
     });
 
-    app.post('/api/vfx', (req, res) => {
+    app.post('/api/vfx', requireDashboardOrBridgeAuth, (req, res) => {
         try {
+            const body = req.body;
+            if (!body || typeof body !== 'object' || Array.isArray(body)) {
+                return res.status(400).json({ error: 'Payload VFX harus berupa object JSON valid.' });
+            }
+            if (typeof body.name !== 'string' || body.name.trim().length === 0) {
+                return res.status(400).json({ error: "Field 'name' wajib berupa string non-kosong." });
+            }
+            if (body.id !== undefined && (typeof body.id !== 'string' || body.id.trim().toLowerCase() === 'index')) {
+                return res.status(400).json({ error: "Field 'id' tidak valid atau menggunakan nama tercadang ('index')." });
+            }
             const db = getVfxDatabase();
-            const saved = db.saveVfx(req.body);
+            const saved = db.saveVfx(body);
             io.emit('vfx_updated', { action: 'saved', item: saved });
             res.json({ success: true, item: saved });
         } catch (err: any) {
-            res.status(500).json({ error: err.message });
+            res.status(400).json({ error: err.message });
         }
     });
 
-    app.delete('/api/vfx/:id', (req, res) => {
+    app.delete('/api/vfx/:id', requireDashboardOrBridgeAuth, (req, res) => {
         try {
             const db = getVfxDatabase();
-            const ok = db.deleteVfx(req.params.id);
+            const vfxId = String(req.params.id || '');
+            const ok = db.deleteVfx(vfxId);
             if (ok) {
-                io.emit('vfx_updated', { action: 'deleted', id: req.params.id });
+                io.emit('vfx_updated', { action: 'deleted', id: vfxId });
                 res.json({ success: true });
             } else {
                 res.status(404).json({ error: 'VFX tidak ditemukan' });
@@ -600,9 +723,12 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
         }
     });
 
-    app.post('/api/vfx/apply', async (req, res) => {
+    app.post('/api/vfx/apply', requireDashboardOrBridgeAuth, async (req, res) => {
         try {
-            const { id, target, scale, enabled, placeId, studioId } = req.body;
+            const { id, target, scale, enabled, placeId, studioId } = req.body || {};
+            if (typeof id !== 'string' || !id.trim()) {
+                return res.status(400).json({ error: "Field 'id' wajib diisi." });
+            }
             const db = getVfxDatabase();
             const item = db.getVfx(id);
             if (!item) return res.status(404).json({ error: 'VFX tidak ditemukan di database' });
@@ -618,9 +744,9 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
         }
     });
 
-    app.post('/api/vfx/scan', async (req, res) => {
+    app.post('/api/vfx/scan', requireDashboardOrBridgeAuth, async (req, res) => {
         try {
-            const { target, name, category, tags, placeId, studioId } = req.body;
+            const { target, name, category, tags, placeId, studioId } = req.body || {};
             const targetPath = target || 'Workspace';
             const scanPayload = JSON.stringify({ name, category, tags });
             const result = await addTaskToQueue('scan_vfx', targetPath, scanPayload, { placeId, studioId });
@@ -726,7 +852,7 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
         // 1. Prioritas Utama: Cek apakah ada task AI yang cocok sedang menunggu poller Studio ini (Bug #3 Routing)
         const matchIdx = pendingStreamTasks.findIndex((t: any) => {
             if (t.studioId && t.studioId !== studioId) return false;
-            if (t.placeId !== undefined && t.placeId !== null && placeId !== undefined && t.placeId !== placeId) return false;
+            if (t.placeId !== undefined && t.placeId !== null && t.placeId !== placeId) return false;
             return true;
         });
 
@@ -834,19 +960,26 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
 
     // ── /api/response/:taskId (Studio POSTs hasil eksekusi) (Bug H) ─────────
     app.post('/api/response/:taskId', (req, res) => {
-        const taskId = req.params.taskId || req.body?.taskId || req.body?.id;
-        const { status, result, error } = req.body;
-        handleTaskResponse(taskId, status, result, error);
+        const body = req.body || {};
+        const taskId = req.params.taskId || body.taskId || body.id;
+        const { status, result, error, attempt } = body;
+        const parsedAttempt = typeof attempt === 'number' ? attempt : undefined;
+        handleTaskResponse(taskId, status === 'success' ? 'success' : 'error', result, error, parsedAttempt);
         res.json({ ok: true });
     });
 
     // ── /api/response (legacy & fallback) (Bug H) ───────────────────────────
     app.post('/api/response', (req, res) => {
-        const taskId = req.body?.taskId || req.body?.id || (req.query?.taskId as string);
-        const { status, result, error } = req.body;
-        handleTaskResponse(taskId, status, result, error);
+        const body = req.body || {};
+        const taskId = body.taskId || body.id || (req.query?.taskId as string);
+        const { status, result, error, attempt } = body;
+        const parsedAttempt = typeof attempt === 'number' ? attempt : undefined;
+        handleTaskResponse(taskId, status === 'success' ? 'success' : 'error', result, error, parsedAttempt);
         res.json({ ok: true });
     });
+
+    // ── /api/tasks (legacy long-poll — dipertahankan untuk backward-compat) ───
+    const waitingPollers: express.Response[] = [];
 
     // ── Notifikasi task baru ke Dashboard & Dispatch ke Studio ────────────────
     taskEmitter.on('new_task', (task: Task) => {
@@ -860,13 +993,42 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
             return; // Berhasil terkirim instan via WebSocket! Tidak perlu enqueue ke long-polling.
         }
 
-        // Prioritas 2 (Fallback): Enqueue ke Long-Polling /api/stream
+        // Prioritas 2: Long-Polling /api/stream (hanya jika ada stream poller atau studio stream terdaftar)
+        if (activeStudioPollers.size > 0 || studioEventQueues.size > 0) {
+            broadcastTask(task);
+            return;
+        }
+
+        // Prioritas 3 (Legacy Fallback): /api/tasks poller jika aktif
+        if (waitingPollers.length > 0) {
+            const claimed = claimTask(task.id, 'legacy');
+            if (!claimed) return;
+            const pollRes = waitingPollers.shift();
+            const index = taskQueue.findIndex(t => t.id === task.id);
+            if (index !== -1) taskQueue.splice(index, 1);
+
+            removePendingStreamTask(task.id);
+
+            for (const queue of studioEventQueues.values()) {
+                const qIndex = queue.findIndex((e: any) => e.requestId === task.id);
+                if (qIndex !== -1) queue.splice(qIndex, 1);
+            }
+
+            addLog(io, 'task', `[Legacy] Mengirim perintah '${task.command}' ke Studio.`);
+            pollRes?.json(claimed);
+            return;
+        }
+
+        // Jika belum ada poller aktif saat ini, antrekan ke stream fallback
         broadcastTask(task);
     });
 
     // ── /api/tasks/enqueue (dari proses MCP eksternal / bridge forwarding) ────
-    app.post('/api/tasks/enqueue', async (req, res) => {
-        const { command, target, data, placeId, studioId, remainingMs } = req.body;
+    app.post('/api/tasks/enqueue', requireBridgeToken, async (req, res) => {
+        const { command, target, data, placeId, studioId, remainingMs } = req.body || {};
+        if (typeof command !== 'string' || !command.trim()) {
+            return res.status(400).json({ status: 'error', error: "Field 'command' wajib berupa string non-kosong." });
+        }
         
         // Fast-check: pastikan Studio yang cocok aktif polling / websocket (Bug #3)
         if (!isStudioConnected({ placeId, studioId })) {
@@ -892,31 +1054,6 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
         }
     });
 
-    // ── /api/tasks (legacy long-poll — dipertahankan untuk backward-compat) ───
-    // Studio lama yang belum update plugin masih bisa bekerja via polling.
-    // Menggunakan claimTask secara atomik untuk mencegah perebutan task (Bug D & E).
-    const waitingPollers: express.Response[] = [];
-    taskEmitter.on('new_task', (task: Task) => {
-        if (task.deliveredVia) return; // Abaikan jika task sudah terkirim via WS atau Stream
-        if (waitingPollers.length > 0) {
-            const claimed = claimTask(task.id, 'legacy');
-            if (!claimed) return;
-            const pollRes = waitingPollers.shift();
-            const index = taskQueue.findIndex(t => t.id === task.id);
-            if (index !== -1) taskQueue.splice(index, 1);
-            
-            removePendingStreamTask(task.id);
-            
-            for (const queue of studioEventQueues.values()) {
-                const qIndex = queue.findIndex((e: any) => e.requestId === task.id);
-                if (qIndex !== -1) queue.splice(qIndex, 1);
-            }
-            
-            addLog(io, 'task', `[Legacy] Mengirim perintah '${task.command}' ke Studio.`);
-            pollRes?.json(claimed);
-        }
-    });
-
     app.get('/api/tasks', (req, res) => {
         // Cari task pertama yang belum diklaim oleh transport mana pun
         const unclaimedIdx = taskQueue.findIndex(t => !t.deliveredVia);
@@ -937,20 +1074,14 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
         });
     });
 
-    // ── Port-sharing & anti-zombie ────────────────────────────────────────────
+    // ── Port-sharing & anti-zombie (bind ketat ke 127.0.0.1) ──────────────────
     function tryListen(retriesLeft: number = 2) {
-        const server = httpServer.listen(port, () => {
-            isBridgeHosting = true;
-            console.error(`[Bridge] SSE Bridge Server aktif di http://localhost:${port}`);
-            resolveBridgeReady(true);
-        });
-
-        server.on('error', async (err: NodeJS.ErrnoException) => {
+        httpServer.once('error', async (err: NodeJS.ErrnoException) => {
             if (err.code === 'EADDRINUSE') {
                 try {
                     const controller = new AbortController();
                     const timeoutId = setTimeout(() => controller.abort(), 1000);
-                    const pingRes = await fetch(`http://localhost:${port}/api/ping`, { signal: controller.signal });
+                    const pingRes = await fetch(`http://127.0.0.1:${port}/api/ping`, { signal: controller.signal });
                     clearTimeout(timeoutId);
                     if (pingRes.ok) {
                         isBridgeHosting = false;
@@ -961,9 +1092,14 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
                 } catch { /* bukan NVStudio bridge */ }
 
                 if (retriesLeft > 0) {
-                    console.error(`[Bridge] Port ${port} zombie. Mencoba membunuh...`);
-                    killZombieOnPort(port);
-                    setTimeout(() => tryListen(retriesLeft - 1), 500);
+                    console.error(`[Bridge] Port ${port} sedang terpakai. Memeriksa proses zombie nvstudio-mcp...`);
+                    const killed = killZombieOnPort(port);
+                    if (killed) {
+                        setTimeout(() => tryListen(retriesLeft - 1), 500);
+                    } else {
+                        console.error(`[Bridge] FATAL: Port ${port} digunakan aplikasi lain (bukan nvstudio-mcp).`);
+                        resolveBridgeReady(false);
+                    }
                 } else {
                     console.error(`[Bridge] FATAL: Port ${port} tidak dapat dibuka.`);
                     resolveBridgeReady(false);
@@ -973,6 +1109,13 @@ export function startBridgeServer(port: number, isDaemon: boolean = false) {
                 resolveBridgeReady(false);
                 process.exit(1);
             }
+        });
+
+        httpServer.listen(port, '127.0.0.1', () => {
+            isBridgeHosting = true;
+            initBridgeAuthToken();
+            console.error(`[Bridge] SSE Bridge Server aktif di http://127.0.0.1:${port} (loopback only)`);
+            resolveBridgeReady(true);
         });
     }
 

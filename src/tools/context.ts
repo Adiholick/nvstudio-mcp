@@ -44,6 +44,126 @@ export const contextTools: ToolModule[] = [
   },
   {
     definition: {
+      name: "spatial_query",
+      description: "Query spasial 3D di Roblox Studio: raycast ke permukaan dunia, cek bounding box/tabrakan/jarak ke lantai (bounds_check), atau sejajarkan Model/Part/VFX tepat menyentuh lantai (ground_snap).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          action: { type: "string", enum: ["raycast", "bounds_check", "ground_snap"], description: "Jenis operasi spasial (default: 'bounds_check')." },
+          target: { type: "string", description: "Path Model/BasePart target (wajib untuk bounds_check & ground_snap; diabaikan ray pada raycast)." },
+          origin: { type: "array", minItems: 3, maxItems: 3, items: { type: "number" }, description: "Titik asal ray [X, Y, Z] untuk action='raycast'." },
+          direction: { type: "array", minItems: 3, maxItems: 3, items: { type: "number" }, description: "Vektor arah & panjang ray [dX, dY, dZ] untuk action='raycast'." },
+          y_offset: { type: "number", description: "Offset vertikal tambahan (stud) untuk action='ground_snap' (default: 0)." },
+          ignore_target: { type: "boolean", description: "Abaikan target saat raycast (default: true)." },
+          ...ROUTING_PROPS,
+        },
+        required: ["action"],
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch("spatial_query", args.target || "", JSON.stringify(args), { placeId: args.placeId, studioId: args.studioId }),
+  },
+  {
+    definition: {
+      name: "focus_camera",
+      description: "Arahkan Workspace.CurrentCamera untuk mem-frame rig, VFX, model, atau posisi 3D dari sudut sinematik (front, back, side, left, three_quarter, top, low_angle, atau orbit_preview 360°).",
+      annotations: { idempotentHint: true },
+      inputSchema: {
+        type: "object",
+        properties: {
+          target: { type: "string", description: "Path objek target di Studio (Model, Part, Folder VFX, Attachment)." },
+          position: { type: "array", minItems: 3, maxItems: 3, items: { type: "number" }, description: "Alternatif fokus koordinat [X, Y, Z] jika tanpa target." },
+          angle: { type: "string", enum: ["front", "back", "side", "left", "three_quarter", "top", "low_angle", "orbit_preview"], description: "Sudut kamera (default: 'three_quarter')." },
+          distance: { type: "number", minimum: 1, description: "Jarak kamera kustom (opsional; default otomatis dari bounding box)." },
+          duration: { type: "number", minimum: 0.5, maximum: 6, description: "Durasi orbit dalam detik untuk angle='orbit_preview'." },
+          ...ROUTING_PROPS,
+        },
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch("focus_camera", args.target || "", JSON.stringify(args), { placeId: args.placeId, studioId: args.studioId }),
+  },
+  {
+    definition: {
+      name: "analyze_script_graph",
+      description: "Analisis arsitektur skrip seluruh place dalam 1 panggilan: peta require(), deteksi circular require & ModuleScript yatim, serta peta RemoteEvent/RemoteFunction (caller vs listener + peringatan remote tanpa listener).",
+      annotations: { readOnlyHint: true, idempotentHint: true },
+      inputSchema: {
+        type: "object",
+        properties: {
+          target: { type: "string", description: "Scope root opsional (default: seluruh service utama)." },
+          ...ROUTING_PROPS,
+        },
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch("analyze_script_graph", args.target || "", "", { placeId: args.placeId, studioId: args.studioId }),
+  },
+  {
+    definition: {
+      name: "begin_transaction",
+      description: "Mulai transaksi multi-tool: menggabungkan seluruh mutasi berikutnya ke dalam SATU waypoint Undo ChangeHistoryService hingga end_transaction dipanggil.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: "Nama internal transaksi (contoh: 'BuildUltimateSkill')." },
+          display_name: { type: "string", description: "Label Undo yang tampil di Roblox Studio." },
+          ...ROUTING_PROPS,
+        },
+        required: ["name"],
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch(
+        "transaction_manager",
+        "",
+        JSON.stringify({ action: "begin", name: args.name, display_name: args.display_name }),
+        { placeId: args.placeId, studioId: args.studioId }
+      ),
+  },
+  {
+    definition: {
+      name: "end_transaction",
+      description: "Selesaikan transaksi multi-tool aktif: 'commit' untuk menyimpan sebagai 1 langkah Ctrl+Z, atau 'cancel' untuk rollback atomik seluruh perubahan.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          action: { type: "string", enum: ["commit", "cancel", "status"], description: "Keputusan akhir transaksi (default: 'commit')." },
+          ...ROUTING_PROPS,
+        },
+        required: ["action"],
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch("transaction_manager", "", JSON.stringify({ action: args.action }), { placeId: args.placeId, studioId: args.studioId }),
+  },
+  {
+    definition: {
+      name: "run_module_test",
+      description: "Jalankan smoke-test atau fungsi spesifik pada ModuleScript di Studio secara terisolasi (clone agar tidak mencemari cache require, capture log, dan otomatis rollback perubahan via ChangeHistoryService).",
+      annotations: { idempotentHint: true },
+      inputSchema: {
+        type: "object",
+        properties: {
+          target: { type: "string", description: "Path absolut ke ModuleScript (contoh: 'ReplicatedStorage.Modules.CombatMath')." },
+          function_name: { type: "string", description: "Nama fungsi ekspor yang ingin dipanggil (opsional; kosong = smoke-test require & daftar ekspor)." },
+          args: { type: "array", description: "Argumen fungsi opsional." },
+          rollback: { type: "boolean", description: "Batalkan otomatis semua mutasi DataModel setelah test selesai (default: true)." },
+          ...ROUTING_PROPS,
+        },
+        required: ["target"],
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch(
+        "run_module_test",
+        String(args.target),
+        JSON.stringify({ function_name: args.function_name, args: args.args, rollback: args.rollback !== false }),
+        { placeId: args.placeId, studioId: args.studioId }
+      ),
+  },
+  {
+    definition: {
       name: "get_logs",
       description: "Ambil log konsol / output terbaru Roblox Studio yang ditangkap oleh plugin.",
       annotations: { readOnlyHint: true, idempotentHint: true },

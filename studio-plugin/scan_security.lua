@@ -58,6 +58,14 @@ return function(targetInstance: Instance?, data: any, ctx: any, targetPath: stri
                     pcall(function() desc:Destroy() end)
                 end
             end
+            if instance:IsA("LuaSourceContainer") and scriptsToDestroy[instance:GetFullName()] then
+                table.insert(cleanedScripts, {
+                    name = instance.Name,
+                    className = instance.ClassName,
+                    path = instance:GetFullName(),
+                })
+                pcall(function() instance:Destroy() end)
+            end
         end
 
         purge(target)

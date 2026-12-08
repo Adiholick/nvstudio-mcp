@@ -32,6 +32,15 @@ export const PROMPTS = [
       { name: "target_path", description: "Path tujuan di Place target", required: true },
     ],
   },
+  {
+    name: "choreograph_ultimate_skill",
+    description: "Koreografi skill ultimate v4.0 dalam 1 transaksi atomik: CurveAnimation + Spring Physics + FACS + Multi-Stage VFX Sequence + Real-Time Synchronized Playback.",
+    arguments: [
+      { name: "rig_path", description: "Path rig karakter di Studio (contoh: Workspace.Dummy)", required: true },
+      { name: "skill_name", description: "Nama skill ultimate (contoh: AzureDomainSlash)", required: true },
+      { name: "element", description: "Elemen VFX (fire, ice, lightning, void, holy, poison, wind, blood, cosmic)", required: false },
+    ],
+  },
 ];
 
 export function renderPrompt(name: string, args: Record<string, string> = {}) {
@@ -125,6 +134,31 @@ export function renderPrompt(name: string, args: Record<string, string> = {}) {
                 `3. Panggil scan_vfx pada '${src}' (placeId sumber) dan pastikan integritas='ok'.`,
                 `4. Panggil apply_vfx dengan ID hasil scan ke '${dst}' (placeId tujuan).`,
                 `5. Jalankan lint_vfx dan preview_vfx pada hasil di tujuan.`,
+              ].join("\n"),
+            },
+          },
+        ],
+      };
+    }
+
+    case "choreograph_ultimate_skill": {
+      const rig = args.rig_path || "Workspace.Dummy";
+      const skill = args.skill_name || "UltimateSkill";
+      const el = args.element || "lightning";
+      return {
+        description: `Koreografi ultimate skill '${skill}' (${el}) pada ${rig}`,
+        messages: [
+          {
+            role: "user" as const,
+            content: {
+              type: "text" as const,
+              text: [
+                `Bangun skill ultimate '${skill}' (elemen '${el}') untuk '${rig}' dengan alur v4.0:`,
+                `1. Panggil begin_transaction(name="${skill}") agar seluruh pembuatan menjadi 1 langkah Ctrl+Z.`,
+                `2. Panggil animate_character pada '${rig}' dengan action='heavy_slash' (atau 'cast_spell'), format='CurveAnimation', spring=true, expression='battle_shout', plant_feet=true.`,
+                `3. Panggil compose_vfx_sequence dengan 4 tahap (charge_up -> slash + crescent_arc + flash_bloom -> shockwave_ring + ground_crater -> impact_burst) memakai element='${el}'.`,
+                `4. Panggil bind_vfx_to_animation untuk menautkan sequence ke marker animasi.`,
+                `5. Panggil end_transaction(action="commit"), lalu jalankan play_vfx_sequence dengan sync_rig='${rig}' dan focus_camera agar langsung terlihat real-time di Viewport!`,
               ].join("\n"),
             },
           },

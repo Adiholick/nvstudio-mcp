@@ -43,7 +43,10 @@ const JOINT_LIMITS = {
 const POSE_LIBRARY_INFO = {
   namedPoses: ["t_pose", "a_pose", "relaxed", "guard", "sword_ready", "crouch", "cast_ready"],
   animationActions: [...ANIMATION_ACTIONS],
+  facsExpressions: ["neutral", "angry", "battle_shout", "focused", "pain", "shock", "smirk", "happy", "blink"],
   vfxArchetypes: [...VFX_ARCHETYPES],
+  vfxElements: ["fire", "ice", "lightning", "void", "holy", "poison", "wind", "blood", "cosmic"],
+  vfxMeshLayers: ["shockwave_dome", "shockwave_ring", "crescent_arc", "ground_crater", "pillar_beam"],
 };
 
 export const STATIC_RESOURCES = [

@@ -1,5 +1,6 @@
 # PowerShell Installer untuk nvstudio-mcp
 $ErrorActionPreference = "Stop"
+$OriginalLocation = (Get-Location).Path
 
 Write-Host "[*] Memulai instalasi nvstudio-mcp..." -ForegroundColor Cyan
 
@@ -31,7 +32,7 @@ if (Test-Path $InstallDir) {
 # 3. Instalasi & Kompilasi Node.js
 Write-Host "[*] Menghentikan instance nvstudio-mcp lama jika sedang berjalan..." -ForegroundColor Cyan
 try {
-    $existing = Get-CimInstance Win32_Process -Filter "CommandLine LIKE '%nvstudio%'" -ErrorAction SilentlyContinue
+    $existing = Get-CimInstance Win32_Process -Filter "Name = 'node.exe' AND CommandLine LIKE '%nvstudio-mcp%'" -ErrorAction SilentlyContinue
     foreach ($p in $existing) {
         if ($p.ProcessId -ne $PID) {
             Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue
@@ -118,77 +119,85 @@ if (Test-Path $AntigravityConfigDir) {
     Write-Host "   -> 29 Skill roblox-brain berhasil diintegrasikan ke Antigravity." -ForegroundColor Green
 
     $DistJs = (Join-Path $InstallDir "dist\index.js").Replace("\", "/")
-    $McpConfigData = @{
-        "mcpServers" = @{
-            "nvstudio-mcp" = @{
-                "command" = "node";
-                "args" = @($DistJs)
-            }
+    $PluginMcpFile = Join-Path $AntigravityPluginDir "mcp_config.json"
+
+    # Gunakan Node.js agar kompatibel penuh dengan PowerShell 5.1 (tanpa -AsHashtable & tanpa UTF-8 BOM)
+    # dan tidak pernah menimpa file konfigurasi pengguna bila JSON rusak.
+    $MergeScript = @"
+const fs = require('fs');
+function upsertMcp(filePath, command, args) {
+    let config = { mcpServers: {} };
+    if (fs.existsSync(filePath)) {
+        const raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '').trim();
+        if (raw.length > 0) {
+            config = JSON.parse(raw);
         }
     }
-    
-    # Tulis ke plugin mcp_config.json
-    $McpConfigData | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $AntigravityPluginDir "mcp_config.json") -Encoding UTF8
-    
-    # Daftarkan juga di mcp_config.json global Antigravity
-    $GlobalConfig = @{ "mcpServers" = @{} }
-    if (Test-Path $AntigravityGlobalMcpFile) {
-        try {
-            $GlobalConfig = Get-Content $AntigravityGlobalMcpFile -Raw | ConvertFrom-Json -AsHashtable
-        } catch {
-            $GlobalConfig = @{ "mcpServers" = @{} }
-        }
+    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+        throw new Error('Struktur JSON tidak valid di ' + filePath);
     }
-    if (-not $GlobalConfig.ContainsKey("mcpServers") -or $GlobalConfig["mcpServers"] -eq $null) {
-        $GlobalConfig["mcpServers"] = @{}
+    if (!config.mcpServers || typeof config.mcpServers !== 'object') {
+        config.mcpServers = {};
     }
-    $GlobalConfig["mcpServers"]["nvstudio-mcp"] = @{
-        "command" = "node";
-        "args" = @($DistJs)
-    }
-    $GlobalConfig | ConvertTo-Json -Depth 5 | Set-Content $AntigravityGlobalMcpFile -Encoding UTF8
+    config.mcpServers['nvstudio-mcp'] = { command, args };
+    fs.writeFileSync(filePath, JSON.stringify(config, null, 2) + '\n', 'utf8');
+}
+upsertMcp(process.argv[1], 'node', [process.argv[3]]);
+upsertMcp(process.argv[2], 'node', [process.argv[3]]);
+"@
+    node -e $MergeScript -- $PluginMcpFile $AntigravityGlobalMcpFile $DistJs
     Write-Host "[OK] NVStudio MCP & Skills berhasil dipasang ke Antigravity ($AntigravityPluginDir)" -ForegroundColor Green
 } else {
     Write-Host "   -> Antigravity IDE tidak terdeteksi. Melewati instalasi bundle." -ForegroundColor Gray
 }
 
-# Injeksi Cursor mcp.json jika direktori .cursor ditemukan
-$CursorDir = Join-Path (Get-Location) ".cursor"
-$CursorMcp = Join-Path $CursorDir "mcp.json"
-if (Test-Path $CursorDir) {
-    try {
-        $Config = @{}
-        if (Test-Path $CursorMcp) {
-            $Config = Get-Content $CursorMcp -Raw | ConvertFrom-Json -AsHashtable
-        }
-        if (-not $Config.ContainsKey("mcpServers")) {
-            $Config["mcpServers"] = @{}
-        }
-        $Config["mcpServers"]["nvstudio-mcp"] = @{
-            "command" = "npx";
-            "args" = @("-y", "@adiholick/nvstudio-mcp@latest")
-        }
-        $Config | ConvertTo-Json -Depth 10 | Set-Content $CursorMcp -Encoding UTF8
-        Write-Host "[OK] Berhasil menginjeksi konfigurasi ke .cursor/mcp.json" -ForegroundColor Green
-        
-        # Pasang Symlink Skills untuk Cursor
-        $CursorSkillsDir = Join-Path $CursorDir "skills"
-        if (-not (Test-Path $CursorSkillsDir)) { New-Item -ItemType Directory -Force -Path $CursorSkillsDir | Out-Null }
-        $Categories = @("core", "design", "gameplay", "tools")
-        foreach ($Category in $Categories) {
-            $CategoryPath = Join-Path $RobloxBrainDir "skills\$Category"
-            if (Test-Path $CategoryPath) {
-                $Skills = Get-ChildItem -Path $CategoryPath -Directory
-                foreach ($Skill in $Skills) {
-                    $TargetLink = Join-Path $CursorSkillsDir $Skill.Name
-                    if (-not (Test-Path $TargetLink)) { cmd /c mklink /J "$TargetLink" "$($Skill.FullName)" | Out-Null }
+# Injeksi Cursor mcp.json (cek di $HOME/.cursor dan direktori proyek awal)
+$CursorCandidates = @((Join-Path $HOME ".cursor"), (Join-Path $OriginalLocation ".cursor")) | Select-Object -Unique
+foreach ($CursorDir in $CursorCandidates) {
+    if (Test-Path $CursorDir) {
+        $CursorMcp = Join-Path $CursorDir "mcp.json"
+        try {
+            $CursorMergeScript = @"
+const fs = require('fs');
+const filePath = process.argv[1];
+let config = { mcpServers: {} };
+if (fs.existsSync(filePath)) {
+    const raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '').trim();
+    if (raw.length > 0) {
+        config = JSON.parse(raw);
+    }
+}
+if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    throw new Error('Struktur JSON tidak valid di ' + filePath);
+}
+if (!config.mcpServers || typeof config.mcpServers !== 'object') {
+    config.mcpServers = {};
+}
+config.mcpServers['nvstudio-mcp'] = { command: 'npx', args: ['-y', '@adiholick/nvstudio-mcp@latest'] };
+fs.writeFileSync(filePath, JSON.stringify(config, null, 2) + '\n', 'utf8');
+"@
+            node -e $CursorMergeScript -- $CursorMcp
+            Write-Host "[OK] Berhasil menginjeksi konfigurasi ke $CursorMcp" -ForegroundColor Green
+            
+            # Pasang Symlink Skills untuk Cursor
+            $CursorSkillsDir = Join-Path $CursorDir "skills"
+            if (-not (Test-Path $CursorSkillsDir)) { New-Item -ItemType Directory -Force -Path $CursorSkillsDir | Out-Null }
+            $Categories = @("core", "design", "gameplay", "tools")
+            foreach ($Category in $Categories) {
+                $CategoryPath = Join-Path $RobloxBrainDir "skills\$Category"
+                if (Test-Path $CategoryPath) {
+                    $Skills = Get-ChildItem -Path $CategoryPath -Directory
+                    foreach ($Skill in $Skills) {
+                        $TargetLink = Join-Path $CursorSkillsDir $Skill.Name
+                        if (-not (Test-Path $TargetLink)) { cmd /c mklink /J "$TargetLink" "$($Skill.FullName)" | Out-Null }
+                    }
                 }
             }
+            Copy-Item -Force (Join-Path $RobloxBrainDir "AGENTS.md") (Join-Path $CursorDir "roblox-brain.md")
+            Write-Host "   -> 29 Skill roblox-brain berhasil diintegrasikan ke Cursor ($CursorDir)." -ForegroundColor Green
+        } catch {
+            Write-Host "[WARN] Gagal menginjeksi Cursor ($CursorDir): $_" -ForegroundColor Yellow
         }
-        Copy-Item -Force (Join-Path $RobloxBrainDir "AGENTS.md") (Join-Path $CursorDir "roblox-brain.md")
-        Write-Host "   -> 29 Skill roblox-brain berhasil diintegrasikan ke Cursor." -ForegroundColor Green
-    } catch {
-        Write-Host "[WARN] Gagal menginjeksi Cursor: $_" -ForegroundColor Yellow
     }
 }
 
@@ -198,10 +207,10 @@ $AgentPaths = @(
     (Join-Path $HOME ".claude"),
     (Join-Path $HOME ".codex"),
     (Join-Path $HOME ".opencode"),
-    (Join-Path (Get-Location) ".claude"),
-    (Join-Path (Get-Location) ".codex"),
-    (Join-Path (Get-Location) ".opencode")
-)
+    (Join-Path $OriginalLocation ".claude"),
+    (Join-Path $OriginalLocation ".codex"),
+    (Join-Path $OriginalLocation ".opencode")
+) | Select-Object -Unique
 
 foreach ($AgentPath in $AgentPaths) {
     if (Test-Path $AgentPath) {

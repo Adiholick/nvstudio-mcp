@@ -62,3 +62,29 @@ test("validateLuauSyntax does not misclassify statement if after numeric/string 
   const res = validateLuauSyntax(code);
   assert.equal(res.valid, true, res.error);
 });
+
+test("validateLuauSyntax accepts nested Luau if-expressions and mixed statement/expression if", () => {
+  const code = [
+    "local a = if x then if y then 1 else 2 else 3",
+    "local b = if x then 1 else if y then 2 else 3",
+    "local c = if x then 1 elseif y then if z then 2 else 3 else 4",
+    "local total = 0",
+    "total += if x then 5 else 1",
+    "if cond1 then",
+    "  local inner = if cond2 then 10 else 20",
+    "  return inner",
+    "else",
+    "  if cond3 then",
+    "    return a + b + c + total",
+    "  end",
+    "end",
+  ].join("\n");
+  const res = validateLuauSyntax(code);
+  assert.equal(res.valid, true, res.error);
+});
+
+test("validateLuauSyntax accepts backslash line continuation inside string literals", () => {
+  const code = 'local msg = "hello \\\nworld"\nreturn msg';
+  const res = validateLuauSyntax(code);
+  assert.equal(res.valid, true, res.error);
+});

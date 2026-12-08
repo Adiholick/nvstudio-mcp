@@ -31,18 +31,24 @@ export function validateLuauSyntax(source: string): ValidationResult {
     const interpBraceStack: number[] = [];
 
     // Melacak `if` statement vs `if` expression / `elseif` melintasi beberapa baris
-    const pendingIfStack: Array<'stmt' | 'expr' | 'elseif'> = [];
+    const pendingIfStack: Array<'stmt' | 'expr' | 'elseif-stmt' | 'elseif-expr'> = [];
+    const exprIfStack: Array<'expr'> = [];
+    let lastThenWasExpr = false;
+    let lastElseWasExpr = false;
     let prevToken: string | null = null;
 
     const EXPR_IF_PRECEDERS = new Set([
-        '=', 'return', '(', ',', '{', '[', 'and', 'or', 'not',
-        '+', '-', '*', '/', '%', '^', '..', '==', '~=', '<', '>', '<=', '>=', '::',
+        '=', 'return', '(', ',', '{', '[', 'and', 'or', 'not', '#',
+        '+', '-', '*', '/', '//', '%', '^', '..', '==', '~=', '<', '>', '<=', '>=', '::',
+        '+=', '-=', '*=', '/=', '%=', '^=', '..=',
     ]);
 
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
         let j = 0;
         const lineTokens: string[] = [];
+
+        let stringContinued = false;
 
         while (j < line.length) {
             const char = line[j];
@@ -67,6 +73,10 @@ export function validateLuauSyntax(source: string): ValidationResult {
             // 2. Inside standard single/double-quoted string
             if (inString) {
                 if (char === '\\') {
+                    if (j === line.length - 1 || (j === line.length - 2 && line[j + 1] === '\r')) {
+                        stringContinued = true;
+                        break;
+                    }
                     j += 2;
                     continue;
                 }
@@ -193,20 +203,29 @@ export function validateLuauSyntax(source: string): ValidationResult {
                 lineTokens.push(']');
                 if (bracketDepth < 0) return { valid: false, error: 'Kelebihan tutup siku "]"', line: i + 1 };
             } else if (char === '.' && nextChar === '.') {
-                lineTokens.push('..');
-                j += 2;
+                if (line[j + 2] === '=') {
+                    lineTokens.push('..=');
+                    j += 3;
+                } else {
+                    lineTokens.push('..');
+                    j += 2;
+                }
                 continue;
             } else if (char === ':' && nextChar === ':') {
                 lineTokens.push('::');
                 j += 2;
                 continue;
+            } else if (char === '/' && nextChar === '/') {
+                lineTokens.push('//');
+                j += 2;
+                continue;
             } else if (char === '.' || char === ':') {
                 lineTokens.push(char);
-            } else if ((char === '=' || char === '~' || char === '<' || char === '>') && nextChar === '=') {
+            } else if (('=~<>+-*/%^'.includes(char)) && nextChar === '=') {
                 lineTokens.push(char + '=');
                 j += 2;
                 continue;
-            } else if ('=,+*/%^<>-'.includes(char)) {
+            } else if ('=,+*/%^<>-#'.includes(char)) {
                 lineTokens.push(char);
             } else if (/[0-9]/.test(char)) {
                 while (j < line.length && /[0-9a-fA-FxXoObB._eE]/.test(line[j])) {
@@ -226,7 +245,7 @@ export function validateLuauSyntax(source: string): ValidationResult {
             j++;
         }
 
-        if (inString) {
+        if (inString && !stringContinued) {
             return { valid: false, error: 'String tidak ditutup (unclosed string literal)', line: i + 1 };
         }
 
@@ -241,14 +260,32 @@ export function validateLuauSyntax(source: string): ValidationResult {
                 } else if (tok === 'do') {
                     blockDepth++;
                 } else if (tok === 'if') {
-                    const isExpr = prevToken !== null && EXPR_IF_PRECEDERS.has(prevToken);
+                    const isExpr =
+                        (prevToken !== null && EXPR_IF_PRECEDERS.has(prevToken)) ||
+                        (prevToken === 'then' && lastThenWasExpr) ||
+                        (prevToken === 'else' && lastElseWasExpr);
                     pendingIfStack.push(isExpr ? 'expr' : 'stmt');
                 } else if (tok === 'elseif') {
-                    pendingIfStack.push('elseif');
+                    pendingIfStack.push(exprIfStack.length > 0 ? 'elseif-expr' : 'elseif-stmt');
                 } else if (tok === 'then') {
                     const kind = pendingIfStack.pop();
                     if (kind === 'stmt') {
                         blockDepth++;
+                        lastThenWasExpr = false;
+                    } else if (kind === 'expr') {
+                        exprIfStack.push('expr');
+                        lastThenWasExpr = true;
+                    } else if (kind === 'elseif-expr') {
+                        lastThenWasExpr = true;
+                    } else {
+                        lastThenWasExpr = false;
+                    }
+                } else if (tok === 'else') {
+                    if (exprIfStack.length > 0) {
+                        exprIfStack.pop();
+                        lastElseWasExpr = true;
+                    } else {
+                        lastElseWasExpr = false;
                     }
                 } else if (tok === 'repeat') {
                     repeatDepth++;
@@ -264,6 +301,8 @@ export function validateLuauSyntax(source: string): ValidationResult {
             prevToken = tok;
         }
     }
+
+    if (inString) return { valid: false, error: 'String tidak ditutup (unclosed string literal)' };
 
     if (inBacktick) return { valid: false, error: 'Interpolated string backtick tidak ditutup (unclosed `)' };
     if (inMultilineString) return { valid: false, error: 'Multiline string tidak ditutup (unclosed [[ ]])' };

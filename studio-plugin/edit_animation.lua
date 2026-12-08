@@ -7,6 +7,7 @@
 
 local HttpService = game:GetService("HttpService")
 local Dispatcher = require(script.Parent:WaitForChild("nv_anim_dispatcher"))
+local CurveBuilder = require(script.Parent:WaitForChild("nv_curve_builder"))
 local Layers = require(script.Parent:WaitForChild("nv_motion_layers"))
 local Motion = require(script.Parent:WaitForChild("nv_motion_generator"))
 
@@ -50,7 +51,7 @@ return function(targetInstance, data, ctx, targetPath)
 			if not seq then
 				return { status = "error", error = "Clip tidak ditemukan untuk splice: " .. tostring(cName) }
 			end
-			local kfs = Dispatcher.readKeyframeSequence(rigInfo, seq)
+			local kfs = Dispatcher.readClip(rigInfo, seq)
 			for _, kf in ipairs(kfs) do
 				table.insert(combined, {
 					time = cursor + kf.time,
@@ -92,7 +93,8 @@ return function(targetInstance, data, ctx, targetPath)
 		return { status = "error", error = "Clip '" .. clipName .. "' tidak ditemukan di AnimSaves rig '" .. rigInfo.model.Name .. "'." }
 	end
 
-	local kfs = Dispatcher.readKeyframeSequence(rigInfo, seq)
+	local kfs = Dispatcher.readClip(rigInfo, seq)
+	local wasCurve = seq:IsA("CurveAnimation")
 	local loopFlag = seq.Loop
 	local priority = seq.Priority
 	local defaultEasing = nil
@@ -160,12 +162,36 @@ return function(targetInstance, data, ctx, targetPath)
 		if dup then dup:Destroy() end
 	end
 
-	local rebuilt = Dispatcher.buildKeyframeSequence(rigInfo, targetClipName, kfs, {
-		loop = loopFlag,
-		priority = priority,
-		easing = defaultEasing,
-		vfx_events = vfxEvents,
-	})
+	local rebuilt
+	if wasCurve then
+		if vfxEvents then
+			for _, evt in ipairs(vfxEvents) do
+				local t = tonumber(evt.time) or 0
+				local best = kfs[1]
+				local bestD = math.huge
+				for _, kf in ipairs(kfs) do
+					local d = math.abs(kf.time - t)
+					if d < bestD then bestD = d; best = kf end
+				end
+				if best then
+					best.markers = best.markers or {}
+					table.insert(best.markers, { name = evt.marker_name or "Event", value = evt.value or "" })
+				end
+			end
+		end
+		rebuilt = CurveBuilder.buildCurveAnimation(rigInfo, targetClipName, kfs, {
+			loop = loopFlag,
+			priority = priority,
+			easing = defaultEasing,
+		})
+	else
+		rebuilt = Dispatcher.buildKeyframeSequence(rigInfo, targetClipName, kfs, {
+			loop = loopFlag,
+			priority = priority,
+			easing = defaultEasing,
+			vfx_events = vfxEvents,
+		})
+	end
 	rebuilt.Parent = animSaves
 
 	return {

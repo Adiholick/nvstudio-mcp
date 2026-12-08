@@ -1,6 +1,7 @@
 import { WebSocket, WebSocketServer } from 'ws';
 import { IncomingMessage, Server as HttpServer } from 'http';
 import { Task, canRetryTask } from './task-queue';
+import { isAllowedLoopbackHost } from './bridge-security';
 
 export interface WsStudioPeer {
     studioId: string;
@@ -46,6 +47,12 @@ let callbacks: WsGatewayCallbacks | null = null;
  * Validasi attempt dan sender peer untuk mencegah late/zombie response dari attempt lama (Bug A).
  * TIDAK mereset unresponsive secara serampangan (Bug B).
  */
+export function isStaleWsAttempt(taskId: string, attempt?: number): boolean {
+    if (attempt === undefined) return false;
+    const active = activeWsTasks.get(taskId);
+    return !!active && active.attempt !== attempt;
+}
+
 export function cancelTaskDeadline(taskId: string, attempt?: number, studioId?: string): boolean {
     const active = activeWsTasks.get(taskId);
     if (!active) return false;
@@ -113,17 +120,23 @@ function handleTaskDeadlineExpired(taskId: string): void {
 /**
  * Inisialisasi WebSocket Gateway pada HTTP server yang ada (port sharing via upgrade /ws).
  */
-export function attachWsGateway(httpServer: HttpServer, cb: WsGatewayCallbacks): WebSocketServer {
+export function attachWsGateway(httpServer: HttpServer, cb: WsGatewayCallbacks, port: number = 3055): WebSocketServer {
     callbacks = cb;
 
     const wss = new WebSocketServer({ noServer: true });
     wssInstance = wss;
 
     // Handle HTTP Upgrade event secara selektif hanya untuk path '/ws'
+    // Tolak Host non-loopback dan tolak request browser ber-Origin (anti DNS rebinding & CSWSH)
     httpServer.on('upgrade', (req: IncomingMessage, socket, head) => {
         try {
-            const urlObj = new URL(req.url ?? '/', 'http://localhost');
+            const urlObj = new URL(req.url ?? '/', 'http://127.0.0.1');
             if (urlObj.pathname === '/ws') {
+                if (!isAllowedLoopbackHost(req.headers.host, port) || req.headers.origin !== undefined) {
+                    socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+                    socket.destroy();
+                    return;
+                }
                 wss.handleUpgrade(req, socket, head, (ws) => {
                     wss.emit('connection', ws, req);
                 });

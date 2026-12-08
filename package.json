@@ -1,6 +1,6 @@
 {
   "name": "@adiholick/nvstudio-mcp",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "Local Bridge Server MCP for Roblox Studio with Animation, VFX, and Rigging Engines",
   "main": "dist/index.js",
   "bin": {

@@ -10,6 +10,198 @@
 			<int64 name="SourceAssetId">-1</int64>
 			<BinaryString name="Tags"></BinaryString>
 		</Properties>
+		<Item class="ModuleScript" referent="RBX_analyze_script_graph">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">analyze_script_graph</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- Skill Module: analyze_script_graph (v4)
+-- Menganalisis arsitektur skrip seluruh place dalam 1 panggilan:
+--   - Peta require(...) antar Script/LocalScript/ModuleScript
+--   - Deteksi circular require & ModuleScript yatim (tidak pernah di-require)
+--   - Peta RemoteEvent & RemoteFunction (caller vs listener + remote yatim)
+-- ══════════════════════════════════════════════════════════════════════
+
+local HttpService = game:GetService("HttpService")
+
+local DEFAULT_SERVICES = {
+	"Workspace", "ServerScriptService", "ServerStorage",
+	"ReplicatedStorage", "ReplicatedFirst", "StarterPlayer", "StarterGui",
+}
+
+return function(targetInstance, data, ctx, targetPath)
+	local payload = {}
+	pcall(function()
+		if data and data ~= "" then
+			payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
+		end
+	end)
+
+	local roots = {}
+	if targetInstance and targetInstance ~= game then
+		table.insert(roots, targetInstance)
+	else
+		for _, svcName in ipairs(DEFAULT_SERVICES) do
+			local ok, svc = pcall(function() return game:GetService(svcName) end)
+			if ok and svc then table.insert(roots, svc) end
+		end
+	end
+
+	local scripts = {}
+	local modulesByName = {}
+	local remotes = {} -- name -> { path, className, callers={}, listeners={} }
+
+	local count = 0
+	local function scan(root)
+		for _, desc in ipairs(root:GetDescendants()) do
+			count += 1
+			if count % 500 == 0 then task.wait() end
+			if desc:IsA("LuaSourceContainer") then
+				table.insert(scripts, desc)
+				if desc:IsA("ModuleScript") then
+					modulesByName[desc.Name] = modulesByName[desc.Name] or {}
+					table.insert(modulesByName[desc.Name], desc:GetFullName())
+				end
+			elseif desc:IsA("RemoteEvent") or desc:IsA("RemoteFunction") or desc:IsA("UnreliableRemoteEvent") then
+				remotes[desc.Name] = remotes[desc.Name] or {
+					name = desc.Name,
+					path = desc:GetFullName(),
+					className = desc.ClassName,
+					callers = {},
+					listeners = {},
+				}
+			end
+		end
+	end
+	for _, r in ipairs(roots) do pcall(scan, r) end
+
+	local requireEdges = {}
+	local requiredModuleNames = {}
+	local adj = {}
+
+	for _, scr in ipairs(scripts) do
+		local okSrc, src = pcall(function() return scr.Source end)
+		if okSrc and type(src) == "string" and src ~= "" then
+			local scrPath = scr:GetFullName()
+			local myReqs = {}
+			-- Cari pola require(...)
+			for expr in string.gmatch(src, "require%s*%(([^%)\n]+)%)") do
+				local targetName = string.match(expr, '["\']([%w_]+)["\']%s*%)?$')
+					or string.match(expr, "%.([%w_]+)%s*$")
+					or string.match(expr, "([%w_]+)%s*$")
+				if targetName and targetName ~= "" then
+					requiredModuleNames[targetName] = true
+					table.insert(myReqs, { raw = string.sub(expr, 1, 80), targetName = targetName })
+					-- Resolusi ke full path bila unik agar skrip bernama sama di folder berbeda tidak bertabrakan
+					local resolvedPaths = modulesByName[targetName]
+					local targetNode = (resolvedPaths and #resolvedPaths == 1) and resolvedPaths[1] or targetName
+					adj[scrPath] = adj[scrPath] or {}
+					adj[scrPath][targetNode] = true
+				end
+			end
+			if #myReqs > 0 then
+				table.insert(requireEdges, { script = scrPath, className = scr.ClassName, requires = myReqs })
+			end
+
+			-- Cari pemanggilan & listener RemoteEvent / RemoteFunction per baris (menghindari false positive multi-remote)
+			local lines = string.split(src, "\n")
+			for rName, info in pairs(remotes) do
+				if string.find(src, rName, 1, true) then
+					-- Cari alias variabel lokal yang menunjuk ke remote ini (contoh: local attackRemote = ...AttackRemote)
+					local aliases = { [rName] = true }
+					for _, ln in ipairs(lines) do
+						if string.find(ln, rName, 1, true) then
+							local varName = string.match(ln, "local%s+([%w_]+)%s*=")
+							if varName then aliases[varName] = true end
+						end
+					end
+
+					local isCaller, isListener = false, false
+					for _, ln in ipairs(lines) do
+						for alias in pairs(aliases) do
+							if string.find(ln, alias, 1, true) then
+								if string.find(ln, ":FireServer", 1, true) or string.find(ln, ":FireClient", 1, true)
+									or string.find(ln, ":FireAllClients", 1, true) or string.find(ln, ":InvokeServer", 1, true)
+									or string.find(ln, ":InvokeClient", 1, true) then
+									isCaller = true
+								end
+								if string.find(ln, "%.OnServerEvent") or string.find(ln, "%.OnClientEvent")
+									or string.find(ln, "%.OnServerInvoke") or string.find(ln, "%.OnClientInvoke") then
+									isListener = true
+								end
+							end
+						end
+						if isCaller and isListener then break end
+					end
+					if isCaller then table.insert(info.callers, scrPath) end
+					if isListener then table.insert(info.listeners, scrPath) end
+				end
+			end
+		end
+	end
+
+	-- Deteksi circular require (DFS pada graf nama modul)
+	local cycles = {}
+	local visited, stack = {}, {}
+	local function dfs(node, trail)
+		visited[node] = true
+		stack[node] = true
+		for nxt in pairs(adj[node] or {}) do
+			if not visited[nxt] then
+				dfs(nxt, trail .. " -> " .. nxt)
+			elseif stack[nxt] then
+				table.insert(cycles, trail .. " -> " .. nxt)
+			end
+		end
+		stack[node] = false
+	end
+	for node in pairs(adj) do
+		if not visited[node] then dfs(node, node) end
+	end
+
+	-- Module yatim (tidak ada yang require)
+	local orphanModules = {}
+	for mName, paths in pairs(modulesByName) do
+		if not requiredModuleNames[mName] then
+			for _, p in ipairs(paths) do table.insert(orphanModules, p) end
+		end
+	end
+
+	-- Remote tanpa caller atau tanpa listener
+	local remoteList = {}
+	local remoteWarnings = {}
+	for _, info in pairs(remotes) do
+		table.insert(remoteList, info)
+		if #info.callers > 0 and #info.listeners == 0 then
+			table.insert(remoteWarnings, string.format("Remote '%s' dipanggil (%d script) tapi tidak memiliki listener!", info.name, #info.callers))
+		elseif #info.listeners > 0 and #info.callers == 0 then
+			table.insert(remoteWarnings, string.format("Remote '%s' punya listener (%d script) tapi tidak pernah dipanggil.", info.name, #info.listeners))
+		end
+	end
+
+	return {
+		status = "success",
+		result = {
+			totalScripts = #scripts,
+			totalRemotes = #remoteList,
+			requireEdgesCount = #requireEdges,
+			requireEdges = requireEdges,
+			circularRequires = cycles,
+			orphanModules = orphanModules,
+			remotes = remoteList,
+			remoteWarnings = remoteWarnings,
+		},
+	}
+end
+]]></ProtectedString>
+			</Properties>
+		</Item>
 		<Item class="ModuleScript" referent="RBX_animate_character">
 			<Properties>
 				<BinaryString name="AttributesSerialize"></BinaryString>
@@ -528,6 +720,157 @@ end
 ]]></ProtectedString>
 			</Properties>
 		</Item>
+		<Item class="ModuleScript" referent="RBX_blend_animations">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">blend_animations</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- Skill Module: blend_animations (v4)
+-- Menggabungkan dua clip (base_clip + overlay_clip) dengan body mask:
+--   upper_body, lower_body, left_arm, right_arm, head, full, additive
+-- Contoh: base=run_cycle + overlay=melee_slash (mask=upper_body) -> run_slash!
+-- ══════════════════════════════════════════════════════════════════════
+
+local HttpService = game:GetService("HttpService")
+local Dispatcher = require(script.Parent:WaitForChild("nv_anim_dispatcher"))
+local CurveBuilder = require(script.Parent:WaitForChild("nv_curve_builder"))
+local Motion = require(script.Parent:WaitForChild("nv_motion_generator"))
+local Curves = require(script.Parent:WaitForChild("nv_curves"))
+local Layers = require(script.Parent:WaitForChild("nv_motion_layers"))
+
+local MASKS = {
+	upper_body = {
+		Waist = true, Neck = true,
+		LeftShoulder = true, LeftElbow = true, LeftWrist = true,
+		RightShoulder = true, RightElbow = true, RightWrist = true,
+		["Left Shoulder"] = true, ["Right Shoulder"] = true,
+	},
+	lower_body = {
+		Root = true, RootJoint = true,
+		LeftHip = true, LeftKnee = true, LeftAnkle = true,
+		RightHip = true, RightKnee = true, RightAnkle = true,
+		["Left Hip"] = true, ["Right Hip"] = true,
+	},
+	left_arm = { LeftShoulder = true, LeftElbow = true, LeftWrist = true, ["Left Shoulder"] = true },
+	right_arm = { RightShoulder = true, RightElbow = true, RightWrist = true, ["Right Shoulder"] = true },
+	head = { Neck = true },
+}
+
+local function readAnyClip(rigInfo, clip)
+	if clip:IsA("CurveAnimation") then
+		return CurveBuilder.readCurveAnimation(rigInfo, clip, 24)
+	end
+	return Dispatcher.readKeyframeSequence(rigInfo, clip)
+end
+
+return function(targetInstance, data, ctx, targetPath)
+	if not targetInstance then
+		return { status = "error", error = "Target rig tidak ditemukan: " .. tostring(targetPath) }
+	end
+	local rigInfo = Dispatcher.getRigInfo(targetInstance)
+	if not rigInfo then
+		return { status = "error", error = "Target bukan model rig valid: " .. targetInstance:GetFullName() }
+	end
+
+	local payload = {}
+	pcall(function()
+		payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
+	end)
+
+	local baseClip = Dispatcher.findClip(rigInfo, tostring(payload.base_clip or ""))
+	local overClip = Dispatcher.findClip(rigInfo, tostring(payload.overlay_clip or ""))
+	if not baseClip then return { status = "error", error = "base_clip tidak ditemukan: " .. tostring(payload.base_clip) } end
+	if not overClip then return { status = "error", error = "overlay_clip tidak ditemukan: " .. tostring(payload.overlay_clip) } end
+
+	local baseKfs = readAnyClip(rigInfo, baseClip)
+	local overKfs = readAnyClip(rigInfo, overClip)
+	if #baseKfs == 0 or #overKfs == 0 then
+		return { status = "error", error = "Salah satu clip tidak memiliki keyframe." }
+	end
+
+	local maskName = string.lower(tostring(payload.mask or "upper_body"))
+	local maskSet = MASKS[maskName]
+	local weight = math.clamp(tonumber(payload.weight) or 1.0, 0, 1)
+	local isAdditive = maskName == "additive" or payload.additive == true
+
+	local baseDur = baseKfs[#baseKfs].time
+	local overDur = overKfs[#overKfs].time
+	local outDur = tonumber(payload.duration) or math.max(baseDur, overDur)
+	local fps = math.clamp(tonumber(payload.fps) or 20, 8, 60)
+	local steps = math.max(4, math.floor(outDur * fps))
+
+	local blended = {}
+	for i = 0, steps do
+		local frac = i / steps
+		local tOut = frac * outDur
+		local tBase = baseDur > 1e-4 and (baseClip.Loop and (tOut % baseDur) or math.min(tOut, baseDur)) or 0
+		local tOver = overDur > 1e-4 and (overClip.Loop and (tOut % overDur) or math.min(tOut, overDur)) or 0
+
+		local pBase = Motion.sampleAtTime(baseKfs, tBase)
+		local pOver = Motion.sampleAtTime(overKfs, tOver)
+		local poses = {}
+
+		for mName, cf in pairs(pBase) do poses[mName] = cf end
+		for mName, cfO in pairs(pOver) do
+			local inMask = (maskName == "full" or isAdditive) or (maskSet and maskSet[mName])
+			if inMask then
+				local cfB = poses[mName] or CFrame.identity
+				if isAdditive then
+					local scaledO = Curves.slerp(CFrame.identity, cfO, weight)
+					poses[mName] = cfB * scaledO
+				else
+					poses[mName] = Curves.slerp(cfB, cfO, weight)
+				end
+			end
+		end
+		table.insert(blended, { time = tOut, poses = poses, ease = "CubicV2", dir = "InOut" })
+	end
+
+	-- Salin marker dari overlay clip
+	for _, kf in ipairs(overKfs) do
+		if kf.markers then
+			local idx = math.clamp(math.floor((kf.time / outDur) * steps + 0.5) + 1, 1, #blended)
+			blended[idx].markers = blended[idx].markers or {}
+			for _, m in ipairs(kf.markers) do table.insert(blended[idx].markers, m) end
+		end
+	end
+
+	local romV = Layers.enforceLimits(rigInfo, blended, tostring(payload.limits_mode or "clamp"))
+	local outName = tostring(payload.output_clip or (baseClip.Name .. "_x_" .. overClip.Name))
+	local animSaves = rigInfo.model:FindFirstChild("AnimSaves")
+	local existing = animSaves:FindFirstChild(outName)
+	if existing then existing:Destroy() end
+
+	local useCurve = string.lower(tostring(payload.format or "")) == "curveanimation"
+	local outInst = useCurve
+		and CurveBuilder.buildCurveAnimation(rigInfo, outName, blended, { loop = payload.loop == true, priority = payload.priority or "Action" })
+		or Dispatcher.buildKeyframeSequence(rigInfo, outName, blended, { loop = payload.loop == true, priority = payload.priority or "Action" })
+	outInst.Parent = animSaves
+
+	return {
+		status = "success",
+		result = {
+			outputClip = outName,
+			format = outInst.ClassName,
+			mask = maskName,
+			weight = weight,
+			keyframeCount = #blended,
+			duration = outDur,
+			savedPath = outInst:GetFullName(),
+			quality = Layers.analyzeQuality(rigInfo, blended, romV, false),
+			message = string.format("Berhasil menggabungkan '%s' + '%s' (mask=%s) -> '%s'.", baseClip.Name, overClip.Name, maskName, outName),
+		},
+	}
+end
+]]></ProtectedString>
+			</Properties>
+		</Item>
 		<Item class="ModuleScript" referent="RBX_compose_vfx">
 			<Properties>
 				<BinaryString name="AttributesSerialize"></BinaryString>
@@ -566,6 +909,248 @@ return function(targetInstance, data, ctx, targetPath)
 		res.result.name, res.result.archetype, res.result.createdCount, res.result.path,
 		res.result.lint and res.result.lint.score or 100)
 	return { status = "success", result = res.result }
+end
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX_compose_vfx_sequence">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">compose_vfx_sequence</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- Skill Module: compose_vfx_sequence (v4)
+-- Merakit koreografi VFX multi-tahap (Charge -> Anticipation -> Impact
+-- Mesh/Crater/Beam -> Aftermath) sebagai pohon Instance KONKRET di
+-- ReplicatedStorage.VFX.Sequences.<Name> (patuh Rule 11).
+-- ══════════════════════════════════════════════════════════════════════
+
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Composer = require(script.Parent:WaitForChild("nv_vfx_composer"))
+local LintVfx = require(script.Parent:WaitForChild("lint_vfx"))
+
+local function ensureFolderPath(root, names)
+	local cur = root
+	for _, n in ipairs(names) do
+		local nxt = cur:FindFirstChild(n)
+		if not nxt then
+			nxt = Instance.new("Folder")
+			nxt.Name = n
+			nxt.Parent = cur
+		end
+		cur = nxt
+	end
+	return cur
+end
+
+return function(targetInstance, data, ctx, targetPath)
+	local payload = {}
+	local ok, err = pcall(function()
+		payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
+	end)
+	if not ok or type(payload) ~= "table" then
+		return { status = "error", error = "Format payload compose_vfx_sequence tidak valid: " .. tostring(err) }
+	end
+
+	local stages = payload.stages
+	if type(stages) ~= "table" or #stages == 0 then
+		return { status = "error", error = "Parameter 'stages' (array minimal 1 tahap) wajib diisi." }
+	end
+
+	local seqName = tostring(payload.name or "CustomVFXSequence")
+	local parent = (targetInstance and targetInstance ~= game)
+		and targetInstance
+		or ensureFolderPath(ReplicatedStorage, { "VFX", "Sequences" })
+
+	if payload.overwrite ~= false then
+		local old = parent:FindFirstChild(seqName)
+		if old then old:Destroy() end
+	end
+
+	local seqFolder = Instance.new("Folder")
+	seqFolder.Name = seqName
+	seqFolder:SetAttribute("NV_VFXSequence", true)
+	seqFolder:SetAttribute("NV_Element", tostring(payload.element or ""))
+	seqFolder.Parent = parent
+
+	local builtStages = {}
+	local totalNodes = 1
+	local maxEndTime = 0
+
+	for idx, st in ipairs(stages) do
+		local tStart = math.max(0, tonumber(st.t or st.time) or 0)
+		local stDur = math.max(0.1, tonumber(st.duration) or 0.45)
+		local stageFolder = Instance.new("Folder")
+		stageFolder.Name = string.format("Stage_%02d_%.2fs", idx, tStart)
+		stageFolder:SetAttribute("NV_StageIndex", idx)
+		stageFolder:SetAttribute("NV_StageTime", tStart)
+		stageFolder:SetAttribute("NV_StageDuration", stDur)
+		if st.flash_bloom then
+			stageFolder:SetAttribute("NV_FlashBloom", tonumber(st.flash_bloom))
+		end
+		stageFolder.Parent = seqFolder
+
+		local stageOrigin = (type(st.offset) == "table" and #st.offset >= 3)
+			and CFrame.new(tonumber(st.offset[1]) or 0, tonumber(st.offset[2]) or 0, tonumber(st.offset[3]) or 0)
+			or nil
+
+		local compRes = Composer.compose(stageFolder, {
+			archetype = st.archetype or "impact_burst",
+			name = tostring(st.name or (st.archetype or "Stage") .. "_" .. idx),
+			element = st.element or payload.element,
+			harmony = st.harmony or payload.harmony,
+			palette = st.palette or payload.palette,
+			scale = (tonumber(st.scale) or 1.0) * (tonumber(payload.scale) or 1.0),
+			intensity = (tonumber(st.intensity) or 1.0) * (tonumber(payload.intensity) or 1.0),
+			duration = stDur,
+			length = st.length,
+			layers = st.layers,
+			mesh_layer = st.mesh_layer,
+			flipbook = st.flipbook,
+			textures = st.textures,
+			cframe = stageOrigin,
+		})
+		if compRes.status ~= "success" then
+			seqFolder:Destroy()
+			return { status = "error", error = "Stage #" .. idx .. " gagal: " .. tostring(compRes.error) }
+		end
+
+		totalNodes += compRes.result.createdCount + 1
+		if tStart + stDur > maxEndTime then maxEndTime = tStart + stDur end
+
+		table.insert(builtStages, {
+			index = idx,
+			time = tStart,
+			duration = stDur,
+			archetype = compRes.result.archetype,
+			meshLayer = st.mesh_layer,
+			path = compRes.result.path,
+		})
+	end
+
+	seqFolder:SetAttribute("NV_TotalDuration", maxEndTime)
+	local lint = LintVfx(seqFolder, nil, ctx, nil)
+
+	return {
+		status = "success",
+		result = {
+			name = seqName,
+			path = seqFolder:GetFullName(),
+			stageCount = #builtStages,
+			totalNodes = totalNodes,
+			totalDuration = math.floor(maxEndTime * 1000 + 0.5) / 1000,
+			stages = builtStages,
+			lint = lint and lint.result or nil,
+			message = string.format("VFX Sequence '%s' (%d tahap, durasi %.2fs, lint %d/100) dibuat di '%s'.",
+				seqName, #builtStages, maxEndTime, lint and lint.result.score or 100, seqFolder:GetFullName()),
+		},
+	}
+end
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX_convert_animation_format">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">convert_animation_format</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- Skill Module: convert_animation_format (v4)
+-- Mengonversi clip di AnimSaves dua arah:
+--   KeyframeSequence -> CurveAnimation (dengan tangent Cubic + FACS opsional)
+--   CurveAnimation   -> KeyframeSequence (dengan sampling FPS terkontrol)
+-- ══════════════════════════════════════════════════════════════════════
+
+local HttpService = game:GetService("HttpService")
+local Dispatcher = require(script.Parent:WaitForChild("nv_anim_dispatcher"))
+local CurveBuilder = require(script.Parent:WaitForChild("nv_curve_builder"))
+
+return function(targetInstance, data, ctx, targetPath)
+	if not targetInstance then
+		return { status = "error", error = "Target rig tidak ditemukan: " .. tostring(targetPath) }
+	end
+	local rigInfo = Dispatcher.getRigInfo(targetInstance)
+	if not rigInfo then
+		return { status = "error", error = "Target bukan model rig valid: " .. targetInstance:GetFullName() }
+	end
+
+	local payload = {}
+	pcall(function()
+		payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
+	end)
+
+	local clipName = tostring(payload.clip or payload.clipName or "")
+	local src = Dispatcher.findClip(rigInfo, clipName)
+	if not src then
+		return { status = "error", error = "Clip '" .. clipName .. "' tidak ditemukan di AnimSaves." }
+	end
+
+	local targetFormat = string.lower(tostring(payload.target_format or (src:IsA("CurveAnimation") and "keyframe" or "curve")))
+	local outName = tostring(payload.output_clip or (src.Name .. (targetFormat:find("curve") and "_Curve" or "_KF")))
+	local animSaves = src.Parent
+
+	if payload.overwrite ~= false then
+		local old = animSaves:FindFirstChild(outName)
+		if old and old ~= src then old:Destroy() end
+	end
+
+	if targetFormat:find("curve") then
+		local kfs = src:IsA("CurveAnimation")
+			and CurveBuilder.readCurveAnimation(rigInfo, src, tonumber(payload.fps) or 24)
+			or Dispatcher.readKeyframeSequence(rigInfo, src)
+		local curveAnim = CurveBuilder.buildCurveAnimation(rigInfo, outName, kfs, {
+			loop = src.Loop,
+			priority = src.Priority,
+			easing = payload.easing,
+			expression = payload.expression,
+		})
+		curveAnim.Parent = animSaves
+		local dur = CurveBuilder.getCurveMetadata(curveAnim)
+		return {
+			status = "success",
+			result = {
+				source = src.Name,
+				outputClip = outName,
+				format = "CurveAnimation",
+				duration = math.floor(dur * 1000 + 0.5) / 1000,
+				savedPath = curveAnim:GetFullName(),
+				message = string.format("Clip '%s' berhasil dikonversi ke CurveAnimation '%s'.", src.Name, outName),
+			},
+		}
+	else
+		local kfs = src:IsA("CurveAnimation")
+			and CurveBuilder.readCurveAnimation(rigInfo, src, tonumber(payload.fps) or 20)
+			or Dispatcher.readKeyframeSequence(rigInfo, src)
+		local kfSeq = Dispatcher.buildKeyframeSequence(rigInfo, outName, kfs, {
+			loop = src.Loop,
+			priority = src.Priority,
+		})
+		kfSeq.Parent = animSaves
+		return {
+			status = "success",
+			result = {
+				source = src.Name,
+				outputClip = outName,
+				format = "KeyframeSequence",
+				keyframeCount = #kfs,
+				duration = #kfs > 0 and kfs[#kfs].time or 0,
+				savedPath = kfSeq:GetFullName(),
+				message = string.format("Clip '%s' berhasil dikonversi ke KeyframeSequence '%s'.", src.Name, outName),
+			},
+		}
+	end
 end
 ]]></ProtectedString>
 			</Properties>
@@ -689,6 +1274,7 @@ end
 
 local HttpService = game:GetService("HttpService")
 local Dispatcher = require(script.Parent:WaitForChild("nv_anim_dispatcher"))
+local CurveBuilder = require(script.Parent:WaitForChild("nv_curve_builder"))
 local Layers = require(script.Parent:WaitForChild("nv_motion_layers"))
 local Motion = require(script.Parent:WaitForChild("nv_motion_generator"))
 
@@ -732,7 +1318,7 @@ return function(targetInstance, data, ctx, targetPath)
 			if not seq then
 				return { status = "error", error = "Clip tidak ditemukan untuk splice: " .. tostring(cName) }
 			end
-			local kfs = Dispatcher.readKeyframeSequence(rigInfo, seq)
+			local kfs = Dispatcher.readClip(rigInfo, seq)
 			for _, kf in ipairs(kfs) do
 				table.insert(combined, {
 					time = cursor + kf.time,
@@ -774,7 +1360,8 @@ return function(targetInstance, data, ctx, targetPath)
 		return { status = "error", error = "Clip '" .. clipName .. "' tidak ditemukan di AnimSaves rig '" .. rigInfo.model.Name .. "'." }
 	end
 
-	local kfs = Dispatcher.readKeyframeSequence(rigInfo, seq)
+	local kfs = Dispatcher.readClip(rigInfo, seq)
+	local wasCurve = seq:IsA("CurveAnimation")
 	local loopFlag = seq.Loop
 	local priority = seq.Priority
 	local defaultEasing = nil
@@ -842,12 +1429,36 @@ return function(targetInstance, data, ctx, targetPath)
 		if dup then dup:Destroy() end
 	end
 
-	local rebuilt = Dispatcher.buildKeyframeSequence(rigInfo, targetClipName, kfs, {
-		loop = loopFlag,
-		priority = priority,
-		easing = defaultEasing,
-		vfx_events = vfxEvents,
-	})
+	local rebuilt
+	if wasCurve then
+		if vfxEvents then
+			for _, evt in ipairs(vfxEvents) do
+				local t = tonumber(evt.time) or 0
+				local best = kfs[1]
+				local bestD = math.huge
+				for _, kf in ipairs(kfs) do
+					local d = math.abs(kf.time - t)
+					if d < bestD then bestD = d; best = kf end
+				end
+				if best then
+					best.markers = best.markers or {}
+					table.insert(best.markers, { name = evt.marker_name or "Event", value = evt.value or "" })
+				end
+			end
+		end
+		rebuilt = CurveBuilder.buildCurveAnimation(rigInfo, targetClipName, kfs, {
+			loop = loopFlag,
+			priority = priority,
+			easing = defaultEasing,
+		})
+	else
+		rebuilt = Dispatcher.buildKeyframeSequence(rigInfo, targetClipName, kfs, {
+			loop = loopFlag,
+			priority = priority,
+			easing = defaultEasing,
+			vfx_events = vfxEvents,
+		})
+	end
 	rebuilt.Parent = animSaves
 
 	return {
@@ -1025,6 +1636,142 @@ end
 ]]></ProtectedString>
 			</Properties>
 		</Item>
+		<Item class="ModuleScript" referent="RBX_focus_camera">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">focus_camera</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- Skill Module: focus_camera (v4)
+-- Mengarahkan Workspace.CurrentCamera untuk mem-frame target (rig, VFX,
+-- model, atau koordinat) dari sudut sinematik agar developer langsung
+-- melihat hasil kerja AI di Viewport Studio.
+-- ══════════════════════════════════════════════════════════════════════
+
+local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
+
+local activeOrbitConn = nil
+
+local ANGLE_DIRS = {
+	front         = Vector3.new(0, 0.22, -1),
+	back          = Vector3.new(0, 0.22, 1),
+	side          = Vector3.new(1, 0.18, 0),
+	left          = Vector3.new(-1, 0.18, 0),
+	three_quarter = Vector3.new(0.75, 0.32, -0.85),
+	top           = Vector3.new(0, 1, -0.25),
+	low_angle     = Vector3.new(0.55, -0.15, -0.9),
+}
+
+local function getFocusBounds(inst)
+	if inst:IsA("Model") then
+		local cf, size = inst:GetBoundingBox()
+		return cf, size
+	elseif inst:IsA("BasePart") then
+		return inst.CFrame, inst.Size
+	elseif inst:IsA("Attachment") then
+		return inst.WorldCFrame, Vector3.new(4, 4, 4)
+	elseif inst:IsA("Folder") then
+		local minP = Vector3.new(math.huge, math.huge, math.huge)
+		local maxP = Vector3.new(-math.huge, -math.huge, -math.huge)
+		local found = false
+		for _, d in ipairs(inst:GetDescendants()) do
+			if d:IsA("BasePart") then
+				found = true
+				local half = d.Size * 0.5
+				minP = minP:Min(d.Position - half)
+				maxP = maxP:Max(d.Position + half)
+			end
+		end
+		if found then
+			return CFrame.new((minP + maxP) * 0.5), (maxP - minP):Max(Vector3.new(4, 4, 4))
+		end
+	end
+	return nil, nil
+end
+
+return function(targetInstance, data, ctx, targetPath)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return { status = "error", error = "Workspace.CurrentCamera tidak tersedia." }
+	end
+
+	local payload = {}
+	pcall(function()
+		if data and data ~= "" then
+			payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
+		end
+	end)
+
+	local focusCF, size = nil, Vector3.new(6, 6, 6)
+	if targetInstance and targetInstance ~= game then
+		focusCF, size = getFocusBounds(targetInstance)
+	end
+	if not focusCF and type(payload.position) == "table" and #payload.position >= 3 then
+		focusCF = CFrame.new(payload.position[1], payload.position[2], payload.position[3])
+	end
+	if not focusCF then
+		return { status = "error", error = "Tidak dapat menentukan posisi fokus dari target: " .. tostring(targetPath) }
+	end
+
+	local angleName = string.lower(tostring(payload.angle or "three_quarter"))
+	local localDir = (ANGLE_DIRS[angleName] or ANGLE_DIRS.three_quarter).Unit
+	local radius = math.max(size.Magnitude * 0.55, 4)
+	local dist = tonumber(payload.distance) or (radius * 2.3)
+
+	-- Jika target adalah rig/model berorientasi, arahkan relatif terhadap orientasi depan target
+	local worldDir = focusCF:VectorToWorldSpace(localDir).Unit
+	local camPos = focusCF.Position + worldDir * dist
+	local lookCF = CFrame.lookAt(camPos, focusCF.Position)
+
+	cam.CFrame = lookCF
+	cam.Focus = CFrame.new(focusCF.Position)
+
+	-- Hentikan orbit lama sebelum memulai kamera baru
+	if activeOrbitConn then
+		pcall(function() activeOrbitConn:Disconnect() end)
+		activeOrbitConn = nil
+	end
+
+	-- Opsional orbit 360° singkat di viewport
+	if angleName == "orbit_preview" then
+		local dur = math.clamp(tonumber(payload.duration) or 2.5, 0.5, 6.0)
+		local startT = os.clock()
+		activeOrbitConn = RunService.Heartbeat:Connect(function()
+			local elapsed = os.clock() - startT
+			if elapsed >= dur then
+				if activeOrbitConn then
+					activeOrbitConn:Disconnect()
+					activeOrbitConn = nil
+				end
+				cam.CFrame = lookCF
+				return
+			end
+			local theta = (elapsed / dur) * math.pi * 2
+			local pos = focusCF.Position + Vector3.new(math.cos(theta) * dist, dist * 0.25, math.sin(theta) * dist)
+			cam.CFrame = CFrame.lookAt(pos, focusCF.Position)
+		end)
+	end
+
+	return {
+		status = "success",
+		result = {
+			target = targetInstance and targetInstance ~= game and targetInstance:GetFullName() or "Position",
+			angle = angleName,
+			distance = math.floor(dist * 100 + 0.5) / 100,
+			cameraPosition = { math.floor(camPos.X * 100) / 100, math.floor(camPos.Y * 100) / 100, math.floor(camPos.Z * 100) / 100 },
+			message = string.format("Kamera diarahkan (%s, jarak %.1f stud) ke '%s'.", angleName, dist, targetInstance and targetInstance.Name or "titik target"),
+		},
+	}
+end
+]]></ProtectedString>
+			</Properties>
+		</Item>
 		<Item class="ModuleScript" referent="RBX_generate_terrain">
 			<Properties>
 				<BinaryString name="AttributesSerialize"></BinaryString>
@@ -1058,6 +1805,120 @@ end
     else
         return { status = "error", error = "Gagal men-generate Terrain. Pastikan tipe data array angka valid: " .. tostring(err) }
     end
+end
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX_generate_vfx_variants">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">generate_vfx_variants</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- Skill Module: generate_vfx_variants (v4)
+-- Menghasilkan 3 variasi VFX berdampingan di Workspace (jarak 10 stud)
+-- untuk perbandingan visual cepat (Compact / Balanced / Cinematic atau
+-- 3 tema elemen), lalu mengarahkan kamera ke ketiganya.
+-- ══════════════════════════════════════════════════════════════════════
+
+local HttpService = game:GetService("HttpService")
+local Composer = require(script.Parent:WaitForChild("nv_vfx_composer"))
+local FocusCamera = require(script.Parent:WaitForChild("focus_camera"))
+local PreviewVfx = require(script.Parent:WaitForChild("preview_vfx"))
+
+return function(targetInstance, data, ctx, targetPath)
+	local payload = {}
+	local ok, err = pcall(function()
+		payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
+	end)
+	if not ok or type(payload) ~= "table" then
+		return { status = "error", error = "Format payload generate_vfx_variants tidak valid: " .. tostring(err) }
+	end
+
+	local arch = tostring(payload.archetype or "slash")
+	local baseName = tostring(payload.name or ("Variants_" .. arch))
+	local spacing = tonumber(payload.spacing) or 10
+	local originArr = type(payload.origin) == "table" and payload.origin or { 0, 5, 0 }
+	local origin = Vector3.new(tonumber(originArr[1]) or 0, tonumber(originArr[2]) or 5, tonumber(originArr[3]) or 0)
+
+	local parent = (targetInstance and targetInstance ~= game) and targetInstance or workspace
+	local old = parent:FindFirstChild(baseName)
+	if old then old:Destroy() end
+
+	local folder = Instance.new("Folder")
+	folder.Name = baseName
+	folder.Parent = parent
+
+	local specs
+	if type(payload.elements) == "table" and #payload.elements >= 2 then
+		specs = {}
+		for i, el in ipairs(payload.elements) do
+			table.insert(specs, {
+				label = string.format("%02d_%s", i, tostring(el)),
+				element = tostring(el),
+				scale = tonumber(payload.scale) or 1.0,
+				intensity = tonumber(payload.intensity) or 1.0,
+			})
+		end
+	else
+		local baseScale = tonumber(payload.scale) or 1.0
+		local baseInt = tonumber(payload.intensity) or 1.0
+		specs = {
+			{ label = "01_Compact",   element = payload.element, scale = baseScale * 0.75, intensity = baseInt * 0.8 },
+			{ label = "02_Balanced",  element = payload.element, scale = baseScale * 1.0,  intensity = baseInt * 1.0 },
+			{ label = "03_Cinematic", element = payload.element, scale = baseScale * 1.45, intensity = baseInt * 1.35, mesh_layer = payload.mesh_layer or "shockwave_ring" },
+		}
+	end
+
+	local variants = {}
+	local half = (#specs - 1) * 0.5
+	for i, sp in ipairs(specs) do
+		local pos = origin + Vector3.new((i - 1 - half) * spacing, 0, 0)
+		local comp = Composer.compose(folder, {
+			archetype = arch,
+			name = baseName .. "_" .. sp.label,
+			element = sp.element,
+			harmony = payload.harmony,
+			palette = payload.palette,
+			scale = sp.scale,
+			intensity = sp.intensity,
+			duration = payload.duration,
+			mesh_layer = sp.mesh_layer or payload.mesh_layer,
+			cframe = CFrame.new(pos),
+		})
+		if comp.status == "success" and comp.root:IsA("BasePart") then
+			if payload.preview ~= false then
+				pcall(PreviewVfx, comp.root, { duration = 1.2 }, ctx, comp.root:GetFullName())
+			end
+			table.insert(variants, {
+				label = sp.label,
+				path = comp.root:GetFullName(),
+				position = { pos.X, pos.Y, pos.Z },
+				scale = sp.scale,
+				intensity = sp.intensity,
+				element = sp.element,
+			})
+		end
+	end
+
+	if payload.focus_camera ~= false then
+		pcall(FocusCamera, folder, { angle = "front", distance = math.max(18, spacing * #specs * 0.85) }, ctx, folder:GetFullName())
+	end
+
+	return {
+		status = "success",
+		result = {
+			folder = folder:GetFullName(),
+			count = #variants,
+			variants = variants,
+			message = string.format("Berhasil membuat %d variasi VFX '%s' berdampingan di '%s'.", #variants, arch, folder:GetFullName()),
+		},
+	}
 end
 ]]></ProtectedString>
 			</Properties>
@@ -1555,7 +2416,7 @@ return function(targetInstance, data, ctx, targetPath)
 
 	local seq = nil
 	local rigInfo = nil
-	if targetInstance:IsA("KeyframeSequence") then
+	if targetInstance:IsA("KeyframeSequence") or targetInstance:IsA("CurveAnimation") then
 		seq = targetInstance
 		rigInfo = Dispatcher.getRigInfo(targetInstance.Parent and targetInstance.Parent.Parent)
 	else
@@ -1572,7 +2433,7 @@ return function(targetInstance, data, ctx, targetPath)
 		return { status = "error", error = "KeyframeSequence tidak ditemukan di AnimSaves rig '" .. rigInfo.model.Name .. "'." }
 	end
 
-	local kfs = Dispatcher.readKeyframeSequence(rigInfo, seq)
+	local kfs = Dispatcher.readClip(rigInfo, seq)
 	local romViolations = Layers.enforceLimits(rigInfo, kfs, "warn")
 	local quality = Layers.analyzeQuality(rigInfo, kfs, romViolations, false)
 
@@ -1602,6 +2463,7 @@ return function(targetInstance, data, ctx, targetPath)
 		status = "success",
 		result = {
 			clipName = seq.Name,
+			format = seq.ClassName,
 			path = seq:GetFullName(),
 			rigType = rigInfo.rigType,
 			loop = seq.Loop,
@@ -1749,17 +2611,17 @@ end
 				<int64 name="SourceAssetId">-1</int64>
 				<BinaryString name="Tags"></BinaryString>
 				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
--- Skill Module: list_animations (v3)
--- Mendaftar seluruh klip KeyframeSequence pada AnimSaves suatu rig.
+-- Skill Module: list_animations (v4)
+-- Mendaftar seluruh klip KeyframeSequence & CurveAnimation di AnimSaves.
 -- ══════════════════════════════════════════════════════════════════════
 
 local Dispatcher = require(script.Parent:WaitForChild("nv_anim_dispatcher"))
+local CurveBuilder = require(script.Parent:WaitForChild("nv_curve_builder"))
 
 return function(targetInstance, data, ctx, targetPath)
 	if not targetInstance then
 		return { status = "error", error = "Target rig tidak ditemukan: " .. tostring(targetPath) }
 	end
-
 	local rigInfo = Dispatcher.getRigInfo(targetInstance)
 	if not rigInfo then
 		return { status = "error", error = "Target bukan model rig yang valid: " .. targetInstance:GetFullName() }
@@ -1782,11 +2644,24 @@ return function(targetInstance, data, ctx, targetPath)
 				end
 				table.insert(clips, {
 					name = child.Name,
+					format = "KeyframeSequence",
 					path = child:GetFullName(),
 					loop = child.Loop,
 					priority = child.Priority.Name,
 					keyframeCount = #kfs,
 					duration = #kfs > 0 and kfs[#kfs].time or 0,
+					markers = markers,
+				})
+			elseif child:IsA("CurveAnimation") then
+				local dur, markers = CurveBuilder.getCurveMetadata(child)
+				table.insert(clips, {
+					name = child.Name,
+					format = "CurveAnimation",
+					path = child:GetFullName(),
+					loop = child.Loop,
+					priority = child.Priority.Name,
+					hasFaceControls = child:FindFirstChild("FaceControls", true) ~= nil,
+					duration = math.floor(dur * 1000 + 0.5) / 1000,
 					markers = markers,
 				})
 			end
@@ -1818,7 +2693,7 @@ end
 				<BinaryString name="Tags"></BinaryString>
 				<token name="RunContext">0</token>
 				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
--- NVStudio MCP Plugin v3.0.0
+-- NVStudio MCP Plugin v4.0.0
 -- Arsitektur: Dual-Mode WebSocket Duplex (Port 3055/ws) + Fallback Long-Polling
 -- Plugin auto-connect saat dimuat via WebSocket native, dengan fallback otomatis
 -- ke HTTP stream jika WebSocket tidak tersedia di environment Roblox Studio ini.
@@ -1855,6 +2730,7 @@ local ctx = {
 	studioId      = STUDIO_ID,
 	getInstanceFromPath = nil, -- akan di-bind di bawah
 	lastWaypoint  = nil,       -- nama waypoint undo terakhir yang dibuat AI
+	activeTransaction = nil,   -- transaksi multi-tool aktif (v4)
 }
 
 -- Command yang memodifikasi DataModel dibungkus satu waypoint undo (Ctrl+Z per operasi AI)
@@ -1865,6 +2741,9 @@ local MUTATING_COMMANDS = {
 	rollback_script = true, scan_security = true, apply_vfx = true, animate_character = true,
 	edit_rig = true, solve_limb_ik = true, reset_rig_pose = true, edit_animation = true,
 	compose_vfx = true, tune_vfx = true, bind_vfx_to_animation = true,
+	-- v4 mutating commands (spatial_query mengelola recording sendiri khusus ground_snap)
+	convert_animation_format = true, blend_animations = true,
+	retarget_animation = true, compose_vfx_sequence = true, generate_vfx_variants = true,
 }
 local MAX_LOGS           = 50
 local isRunning          = false  -- apakah loop/koneksi aktif
@@ -2124,13 +3003,17 @@ local function processTask(taskData)
 		return { id = taskData.id, status = "error", error = "'" .. taskData.command .. "' adalah modul library internal, bukan command." }
 	end
 
-	-- Undo waypoint: satu operasi AI = satu langkah Ctrl+Z
+	-- Undo waypoint: satu operasi AI = satu langkah Ctrl+Z (kecuali sedang di dalam activeTransaction!)
 	local recordingId = nil
 	if MUTATING_COMMANDS[taskData.command] then
-		local okRec, rid = pcall(function()
-			return ChangeHistoryService:TryBeginRecording("NV_" .. taskData.command, "NVStudio AI: " .. taskData.command)
-		end)
-		if okRec then recordingId = rid end
+		if ctx.activeTransaction then
+			table.insert(ctx.activeTransaction.commands, taskData.command)
+		else
+			local okRec, rid = pcall(function()
+				return ChangeHistoryService:TryBeginRecording("NV_" .. taskData.command, "NVStudio AI: " .. taskData.command)
+			end)
+			if okRec then recordingId = rid end
+		end
 	end
 
 	local ok, result = pcall(function()
@@ -2814,6 +3697,9 @@ local Motion = require(script.Parent:WaitForChild("nv_motion_generator"))
 local Recipes = require(script.Parent:WaitForChild("nv_motion_recipes"))
 local PoseLibrary = require(script.Parent:WaitForChild("nv_pose_library"))
 local Layers = require(script.Parent:WaitForChild("nv_motion_layers"))
+local CurveBuilder = require(script.Parent:WaitForChild("nv_curve_builder"))
+local SpringDynamics = require(script.Parent:WaitForChild("nv_spring_dynamics"))
+local FACS = require(script.Parent:WaitForChild("nv_facs_expressions"))
 
 local Dispatcher = {}
 
@@ -3035,6 +3921,14 @@ function Dispatcher.readKeyframeSequence(rigInfo, seq)
 	return keyframes
 end
 
+-- Helper generik: membaca KeyframeSequence ATAU CurveAnimation secara transparan
+function Dispatcher.readClip(rigInfo, clip, fps)
+	if clip:IsA("CurveAnimation") then
+		return CurveBuilder.readCurveAnimation(rigInfo, clip, fps or 24)
+	end
+	return Dispatcher.readKeyframeSequence(rigInfo, clip)
+end
+
 -- ── 7. Parser Custom KeyPoses (angles, CFrame, pose, ik_goal, look_at) ───────
 local LIMB_END_ALIASES = {
 	LeftArm = "LeftArm", LeftHand = "LeftArm",
@@ -3131,16 +4025,16 @@ local function parseCustomKeyPoses(rigInfo, keyPoses)
 	return keyframes, ikWarnings
 end
 
--- ── 8. Temukan clip di AnimSaves ──────────────────────────────────────────────
+-- ── 8. Temukan clip di AnimSaves (KeyframeSequence atau CurveAnimation) ──────
 function Dispatcher.findClip(rigInfo, clipName)
 	local animSaves = rigInfo.model:FindFirstChild("AnimSaves")
 	if not animSaves then return nil end
 	if clipName and clipName ~= "" then
 		local found = animSaves:FindFirstChild(clipName)
-		if found and found:IsA("KeyframeSequence") then return found end
+		if found and (found:IsA("KeyframeSequence") or found:IsA("CurveAnimation")) then return found end
 		return nil
 	end
-	return animSaves:FindFirstChildOfClass("KeyframeSequence")
+	return animSaves:FindFirstChildOfClass("KeyframeSequence") or animSaves:FindFirstChildOfClass("CurveAnimation")
 end
 
 -- ── 9. Eksekusi Pembuatan Animasi ─────────────────────────────────────────────
@@ -3186,12 +4080,23 @@ function Dispatcher.createAnimation(targetInstance, action, parameters, keyPoses
 	if params.breathing then
 		Layers.applyBreathing(rigInfo, keyframes, tonumber(params.breathing) or 1.0)
 	end
+	if params.spring then
+		local springOpts = type(params.spring) == "table" and params.spring or {}
+		keyframes = SpringDynamics.bakeKeyframes(keyframes, springOpts)
+	end
 
 	local limitsMode = tostring(params.limits_mode or "clamp")
 	local romViolations = Layers.enforceLimits(rigInfo, keyframes, limitsMode)
 
 	local loopFlag = (params.loop ~= nil) and (params.loop == true) or (meta.loop == true)
 	local priority = params.priority or meta.priority or "Action"
+	local format = string.lower(tostring(params.format or "keyframesequence"))
+	local useCurve = format == "curveanimation" or format == "curve"
+
+	local expression = params.expression
+	if expression == "auto" then
+		expression = FACS.ACTION_DEFAULT[resolvedAction]
+	end
 
 	-- Simpan ke AnimSaves (ganti clip bernama sama jika overwrite ~= false)
 	local animSaves = rigInfo.model:FindFirstChild("AnimSaves")
@@ -3202,21 +4107,35 @@ function Dispatcher.createAnimation(targetInstance, action, parameters, keyPoses
 	end
 	if params.overwrite ~= false then
 		local existing = animSaves:FindFirstChild(clipName)
-		if existing and existing:IsA("KeyframeSequence") then existing:Destroy() end
+		if existing and (existing:IsA("KeyframeSequence") or existing:IsA("CurveAnimation")) then existing:Destroy() end
 	end
 
-	local kfSeq = Dispatcher.buildKeyframeSequence(rigInfo, clipName, keyframes, {
-		loop = loopFlag,
-		priority = priority,
-		easing = params.easing,
-		ease_direction = params.ease_direction,
-		vfx_events = params.vfx_events,
-	})
-	kfSeq.Parent = animSaves
+	local clipInst
+	if useCurve then
+		mergeVfxEvents(keyframes, params.vfx_events, params.easing)
+		clipInst = CurveBuilder.buildCurveAnimation(rigInfo, clipName, keyframes, {
+			loop = loopFlag,
+			priority = priority,
+			easing = params.easing,
+			expression = expression,
+		})
+	else
+		clipInst = Dispatcher.buildKeyframeSequence(rigInfo, clipName, keyframes, {
+			loop = loopFlag,
+			priority = priority,
+			easing = params.easing,
+			ease_direction = params.ease_direction,
+			vfx_events = params.vfx_events,
+		})
+	end
+	clipInst.Parent = animSaves
 
 	-- Preview non-destruktif pada frame pertama via Motor6D.Transform (C0 tidak disentuh!)
 	if params.apply_preview ~= false and keyframes[1] then
 		Dispatcher.applyTransforms(rigInfo, keyframes[1].poses)
+		if expression and expression ~= "none" then
+			FACS.applyExpression(rigInfo.model, expression, 1.0)
+		end
 	end
 
 	local quality = Layers.analyzeQuality(rigInfo, keyframes, romViolations, plantFeet)
@@ -3230,16 +4149,19 @@ function Dispatcher.createAnimation(targetInstance, action, parameters, keyPoses
 		status = "success",
 		result = {
 			clipName = clipName,
+			format = clipInst.ClassName,
 			action = resolvedAction,
 			rigType = rigInfo.rigType,
 			loop = loopFlag,
-			priority = kfSeq.Priority.Name,
+			priority = clipInst.Priority.Name,
+			expression = expression,
+			springBaked = params.spring ~= nil and params.spring ~= false,
 			keyframeCount = #keyframes,
 			duration = keyframes[#keyframes] and keyframes[#keyframes].time or 0,
-			savedPath = kfSeq:GetFullName(),
+			savedPath = clipInst:GetFullName(),
 			quality = quality,
-			message = string.format("Animasi '%s' (%d keyframe, %.2fs, loop=%s) tersimpan di '%s'",
-				clipName, #keyframes, keyframes[#keyframes] and keyframes[#keyframes].time or 0, tostring(loopFlag), kfSeq:GetFullName()),
+			message = string.format("Animasi '%s' (%s, %d keyframe, %.2fs, loop=%s) tersimpan di '%s'",
+				clipName, clipInst.ClassName, #keyframes, keyframes[#keyframes] and keyframes[#keyframes].time or 0, tostring(loopFlag), clipInst:GetFullName()),
 		},
 	}
 end
@@ -3661,6 +4583,100 @@ return AutoRigger
 ]]></ProtectedString>
 			</Properties>
 		</Item>
+		<Item class="ModuleScript" referent="RBX_nv_color_harmony">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">nv_color_harmony</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- NVStudio Subsystem: nv_color_harmony (v4)
+-- Generator palet warna elemental & harmoni HSV (complementary, triadic,
+-- analogous) untuk gradasi VFX 3-stop (Core -> Primary -> Edge) yang tajam.
+-- ══════════════════════════════════════════════════════════════════════
+
+local Harmony = {}
+
+Harmony.ELEMENTS = {
+	fire      = { primary = { 1.0, 0.42, 0.05 }, secondary = { 1.0, 0.94, 0.55 }, accent = { 0.65, 0.06, 0.02 } },
+	ice       = { primary = { 0.25, 0.82, 1.0 }, secondary = { 0.92, 0.98, 1.0 }, accent = { 0.08, 0.28, 0.72 } },
+	lightning = { primary = { 0.42, 0.85, 1.0 }, secondary = { 1.0, 1.0, 1.0 },   accent = { 0.18, 0.32, 0.95 } },
+	void      = { primary = { 0.52, 0.12, 0.95 }, secondary = { 0.92, 0.75, 1.0 }, accent = { 0.12, 0.02, 0.22 } },
+	holy      = { primary = { 1.0, 0.86, 0.35 }, secondary = { 1.0, 1.0, 0.92 },  accent = { 0.95, 0.58, 0.12 } },
+	poison    = { primary = { 0.35, 0.95, 0.18 }, secondary = { 0.85, 1.0, 0.55 }, accent = { 0.18, 0.38, 0.05 } },
+	wind      = { primary = { 0.55, 0.98, 0.82 }, secondary = { 0.95, 1.0, 0.98 }, accent = { 0.18, 0.62, 0.58 } },
+	blood     = { primary = { 0.85, 0.06, 0.12 }, secondary = { 1.0, 0.45, 0.35 }, accent = { 0.25, 0.01, 0.04 } },
+	cosmic    = { primary = { 0.32, 0.42, 1.0 }, secondary = { 1.0, 0.55, 0.95 }, accent = { 0.08, 0.04, 0.32 } },
+}
+
+local function toRgbArr(c3)
+	return { c3.R, c3.G, c3.B }
+end
+
+local function parseColor3(c)
+	if typeof(c) == "Color3" then return c end
+	if type(c) == "table" and #c >= 3 then
+		local r, g, b = tonumber(c[1]) or 1, tonumber(c[2]) or 1, tonumber(c[3]) or 1
+		if r > 1 or g > 1 or b > 1 then return Color3.fromRGB(r, g, b) end
+		return Color3.new(r, g, b)
+	end
+	return Color3.new(0, 0.85, 1)
+end
+
+-- Buat palet 3-stop berdasarkan nama elemen atau aturan harmoni HSV
+function Harmony.resolvePalette(elementName, harmonyMode, userPalette)
+	if elementName and tostring(elementName) ~= "" then
+		local el = Harmony.ELEMENTS[string.lower(tostring(elementName))]
+		if el then
+			local out = {
+				primary = el.primary,
+				secondary = el.secondary,
+				accent = el.accent,
+			}
+			if type(userPalette) == "table" then
+				if userPalette.primary then out.primary = userPalette.primary end
+				if userPalette.secondary then out.secondary = userPalette.secondary end
+				if userPalette.accent then out.accent = userPalette.accent end
+			end
+			return out
+		end
+	end
+
+	if harmonyMode and tostring(harmonyMode) ~= "" then
+		local base = parseColor3(type(userPalette) == "table" and userPalette.primary or nil)
+		local h, s, v = base:ToHSV()
+		local mode = string.lower(tostring(harmonyMode))
+		local shift = (mode == "complementary" and 0.5)
+			or (mode == "triadic" and (1 / 3))
+			or (mode == "analogous" and 0.08)
+			or 0.12
+		local sec = Color3.fromHSV((h + shift * 0.35) % 1, math.max(0.15, s * 0.45), math.min(1, v + 0.25))
+		local acc = Color3.fromHSV((h + shift) % 1, math.min(1, s * 1.1), math.max(0.25, v * 0.55))
+		return {
+			primary = toRgbArr(base),
+			secondary = toRgbArr(sec),
+			accent = toRgbArr(acc),
+		}
+	end
+
+	return type(userPalette) == "table" and userPalette or nil
+end
+
+function Harmony.listElements()
+	local out = {}
+	for k in pairs(Harmony.ELEMENTS) do table.insert(out, k) end
+	table.sort(out)
+	return out
+end
+
+return Harmony
+]]></ProtectedString>
+			</Properties>
+		</Item>
 		<Item class="ModuleScript" referent="RBX_nv_curves">
 			<Properties>
 				<BinaryString name="AttributesSerialize"></BinaryString>
@@ -3931,6 +4947,682 @@ end
 
 return Curves
 
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX_nv_curve_builder">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">nv_curve_builder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- NVStudio Subsystem: nv_curve_builder (v4)
+-- Pembangun & pembaca native Roblox `CurveAnimation`:
+--   - Hierarki Folder mengikuti pohon Motor6D rig
+--   - Vector3Curve ("Position") + EulerRotationCurve ("Rotation") dengan
+--     FloatCurveKey Cubic & tangent Catmull-Rom otomatis (bebas overshoot patah)
+--   - MarkerCurve ("Events") untuk sinkronisasi VFX/hit
+--   - Sub-folder FaceControls (FloatCurve per saluran FACS) untuk Dynamic Head
+-- ══════════════════════════════════════════════════════════════════════
+
+local FACS = require(script.Parent:WaitForChild("nv_facs_expressions"))
+
+local CurveBuilder = {}
+
+-- Hitung tangent Catmull-Rom yang halus dan clamped pada array titik { { t, v }, ... }
+local function buildFloatCurveKeys(points, mode)
+	local interp = mode or Enum.KeyInterpolationMode.Cubic
+	local n = #points
+	local keys = table.create(n)
+
+	for i = 1, n do
+		local pt = points[i]
+		local key = FloatCurveKey.new(pt.t, pt.v, interp)
+		if interp == Enum.KeyInterpolationMode.Cubic and n >= 2 then
+			local slope = 0
+			if i == 1 then
+				local dt = points[2].t - pt.t
+				slope = dt > 1e-5 and ((points[2].v - pt.v) / dt) or 0
+			elseif i == n then
+				local dt = pt.t - points[n - 1].t
+				slope = dt > 1e-5 and ((pt.v - points[n - 1].v) / dt) or 0
+			else
+				local dt = points[i + 1].t - points[i - 1].t
+				slope = dt > 1e-5 and ((points[i + 1].v - points[i - 1].v) / dt) or 0
+				-- Fritsch-Carlson monotonic clamp agar tidak ada overshoot liar pada ekstremum
+				local dPrev = points[i].v - points[i - 1].v
+				local dNext = points[i + 1].v - points[i].v
+				if dPrev * dNext <= 0 then slope = 0 end
+			end
+			pcall(function()
+				key.LeftTangent = slope
+				key.RightTangent = slope
+			end)
+		end
+		keys[i] = key
+	end
+	return keys
+end
+
+local function unwrapRad(prev, cur)
+	if prev == nil then return cur end
+	local diff = cur - prev
+	while diff > math.pi do
+		cur -= math.pi * 2
+		diff -= math.pi * 2
+	end
+	while diff < -math.pi do
+		cur += math.pi * 2
+		diff += math.pi * 2
+	end
+	return cur
+end
+
+local function makeFloatCurve(name, points, parent, mode)
+	local fc = Instance.new("FloatCurve")
+	fc.Name = name
+	fc:SetKeys(buildFloatCurveKeys(points, mode))
+	fc.Parent = parent
+	return fc
+end
+
+-- Bangun native CurveAnimation dari array KeyframeData (delta Transform)
+function CurveBuilder.buildCurveAnimation(rigInfo, clipName, keyframes, options)
+	local opts = options or {}
+	local anim = Instance.new("CurveAnimation")
+	anim.Name = clipName
+	anim.Loop = opts.loop == true
+	if typeof(opts.priority) == "EnumItem" then
+		anim.Priority = opts.priority
+	else
+		local pMap = {
+			core = Enum.AnimationPriority.Core, idle = Enum.AnimationPriority.Idle,
+			movement = Enum.AnimationPriority.Movement, action = Enum.AnimationPriority.Action,
+			action2 = Enum.AnimationPriority.Action2, action3 = Enum.AnimationPriority.Action3,
+			action4 = Enum.AnimationPriority.Action4,
+		}
+		anim.Priority = pMap[string.lower(tostring(opts.priority or "action"))] or Enum.AnimationPriority.Action
+	end
+
+	table.sort(keyframes, function(a, b) return a.time < b.time end)
+
+	-- Kumpulkan motor aktif
+	local activeMotors = {}
+	for _, kf in ipairs(keyframes) do
+		for mName in pairs(kf.poses) do activeMotors[mName] = true end
+	end
+
+	local rootFolder = Instance.new("Folder")
+	rootFolder.Name = rigInfo.rootPart.Name
+	rootFolder.Parent = anim
+
+	local folderByPart = { [rigInfo.rootPart.Name] = rootFolder }
+	local function ensurePartFolder(partName)
+		if folderByPart[partName] then return folderByPart[partName] end
+		local motor = rigInfo.motorByPart1[partName]
+		if not motor then return rootFolder end
+		local parentFolder = ensurePartFolder(motor.Part0.Name)
+		local f = Instance.new("Folder")
+		f.Name = partName
+		f.Parent = parentFolder
+		folderByPart[partName] = f
+		return f
+	end
+
+	local interpMode = (string.lower(tostring(opts.easing or "")) == "linear")
+		and Enum.KeyInterpolationMode.Linear
+		or Enum.KeyInterpolationMode.Cubic
+
+	for _, motor in ipairs(rigInfo.motorList) do
+		if activeMotors[motor.Name] then
+			local folder = ensurePartFolder(motor.Part1.Name)
+			local px, py, pz = {}, {}, {}
+			local rx, ry, rz = {}, {}, {}
+			local hasPos = false
+			local prevX, prevY, prevZ = nil, nil, nil
+
+			for _, kf in ipairs(keyframes) do
+				local cf = kf.poses[motor.Name] or CFrame.identity
+				local ax, ay, az = cf:ToEulerAnglesXYZ()
+				ax = unwrapRad(prevX, ax)
+				ay = unwrapRad(prevY, ay)
+				az = unwrapRad(prevZ, az)
+				prevX, prevY, prevZ = ax, ay, az
+				if cf.Position.Magnitude > 1e-4 then hasPos = true end
+				table.insert(px, { t = kf.time, v = cf.Position.X })
+				table.insert(py, { t = kf.time, v = cf.Position.Y })
+				table.insert(pz, { t = kf.time, v = cf.Position.Z })
+				table.insert(rx, { t = kf.time, v = ax })
+				table.insert(ry, { t = kf.time, v = ay })
+				table.insert(rz, { t = kf.time, v = az })
+			end
+
+			local rotCurve = Instance.new("EulerRotationCurve")
+			rotCurve.Name = "Rotation"
+			rotCurve.RotationOrder = Enum.RotationOrder.XYZ
+			rotCurve:X():SetKeys(buildFloatCurveKeys(rx, interpMode))
+			rotCurve:Y():SetKeys(buildFloatCurveKeys(ry, interpMode))
+			rotCurve:Z():SetKeys(buildFloatCurveKeys(rz, interpMode))
+			rotCurve.Parent = folder
+
+			if hasPos then
+				local posCurve = Instance.new("Vector3Curve")
+				posCurve.Name = "Position"
+				posCurve:X():SetKeys(buildFloatCurveKeys(px, interpMode))
+				posCurve:Y():SetKeys(buildFloatCurveKeys(py, interpMode))
+				posCurve:Z():SetKeys(buildFloatCurveKeys(pz, interpMode))
+				posCurve.Parent = folder
+			end
+		end
+	end
+
+	-- MarkerCurve untuk semua KeyframeMarker
+	local hasMarkers = false
+	for _, kf in ipairs(keyframes) do
+		if kf.markers and #kf.markers > 0 then hasMarkers = true; break end
+	end
+	if hasMarkers then
+		local mc = Instance.new("MarkerCurve")
+		mc.Name = "Events"
+		for _, kf in ipairs(keyframes) do
+			if kf.markers then
+				for _, m in ipairs(kf.markers) do
+					local label = tostring(m.name or "Event")
+					if m.value and tostring(m.value) ~= "" then
+						label = string.sub(label .. ":" .. tostring(m.value), 1, 64)
+					end
+					pcall(function() mc:InsertMarkerAtTime(kf.time, label) end)
+				end
+			end
+		end
+		mc.Parent = anim
+	end
+
+	-- Saluran FACS FaceControls (jika expression diberikan)
+	local dur = #keyframes > 0 and keyframes[#keyframes].time or 1.0
+	if opts.expression and tostring(opts.expression) ~= "" and tostring(opts.expression) ~= "none" then
+		local track = FACS.buildExpressionTrack(opts.expression, dur)
+		if track then
+			local headFolder = ensurePartFolder("Head")
+			local fcFolder = Instance.new("Folder")
+			fcFolder.Name = "FaceControls"
+			fcFolder.Parent = headFolder
+
+			local channels = {}
+			for _, step in ipairs(track) do
+				for prop, val in pairs(step.values) do
+					channels[prop] = channels[prop] or {}
+					table.insert(channels[prop], { t = step.time, v = val })
+				end
+			end
+			for prop, pts in pairs(channels) do
+				makeFloatCurve(prop, pts, fcFolder, Enum.KeyInterpolationMode.Cubic)
+			end
+		end
+	end
+
+	return anim
+end
+
+-- Evaluasi satu CurveAnimation pada waktu t → ({ [motorName] = CFrame delta }, { [facsProp] = float })
+function CurveBuilder.sampleCurveAtTime(rigInfo, curveAnim, t)
+	local poses = {}
+	local facs = {}
+
+	local function visit(inst)
+		if inst:IsA("Folder") then
+			if inst.Name == "FaceControls" then
+				for _, fc in ipairs(inst:GetChildren()) do
+					if fc:IsA("FloatCurve") then
+						local v = fc:GetValueAtTime(t)
+						if type(v) == "number" then facs[fc.Name] = math.clamp(v, 0, 1) end
+					end
+				end
+				return
+			end
+			local motor = rigInfo.motorByPart1[inst.Name]
+			if motor then
+				local rotCurve = inst:FindFirstChild("Rotation")
+				local posCurve = inst:FindFirstChild("Position")
+				local rotCF = CFrame.identity
+				local posVec = Vector3.zero
+				if rotCurve and rotCurve:IsA("EulerRotationCurve") then
+					rotCF = rotCurve:GetRotationAtTime(t)
+				elseif rotCurve and rotCurve:IsA("RotationCurve") then
+					rotCF = rotCurve:GetValueAtTime(t)
+				end
+				if posCurve and posCurve:IsA("Vector3Curve") then
+					local v = posCurve:GetValueAtTime(t)
+					if typeof(v) == "Vector3" then posVec = v
+					elseif type(v) == "table" then posVec = Vector3.new(v[1] or 0, v[2] or 0, v[3] or 0) end
+				end
+				poses[motor.Name] = CFrame.new(posVec) * rotCF
+			end
+		end
+		for _, ch in ipairs(inst:GetChildren()) do visit(ch) end
+	end
+	visit(curveAnim)
+	return poses, facs
+end
+
+-- Baca durasi & daftar marker dari CurveAnimation
+function CurveBuilder.getCurveMetadata(curveAnim)
+	local maxTime = 0
+	local markers = {}
+	for _, desc in ipairs(curveAnim:GetDescendants()) do
+		if desc:IsA("FloatCurve") then
+			local keys = desc:GetKeys()
+			if #keys > 0 and keys[#keys].Time > maxTime then
+				maxTime = keys[#keys].Time
+			end
+		elseif desc:IsA("MarkerCurve") then
+			for _, m in ipairs(desc:GetMarkers()) do
+				table.insert(markers, { time = m.Time, name = m.Value, value = "" })
+				if m.Time > maxTime then maxTime = m.Time end
+			end
+		end
+	end
+	return maxTime, markers
+end
+
+-- Konversi CurveAnimation → array KeyframeData (untuk kompatibilitas KeyframeSequence)
+function CurveBuilder.readCurveAnimation(rigInfo, curveAnim, fps)
+	local dur, markers = CurveBuilder.getCurveMetadata(curveAnim)
+	local sampleFps = math.clamp(tonumber(fps) or 20, 6, 60)
+	local steps = math.max(2, math.floor(dur * sampleFps))
+	local kfs = {}
+	for i = 0, steps do
+		local t = (i / steps) * dur
+		local poses = CurveBuilder.sampleCurveAtTime(rigInfo, curveAnim, t)
+		table.insert(kfs, { time = t, poses = poses, ease = "CubicV2", dir = "InOut" })
+	end
+	for _, m in ipairs(markers) do
+		local best = kfs[1]
+		local bestD = math.huge
+		for _, kf in ipairs(kfs) do
+			local d = math.abs(kf.time - m.time)
+			if d < bestD then bestD = d; best = kf end
+		end
+		if best then
+			best.markers = best.markers or {}
+			table.insert(best.markers, { name = m.name, value = m.value })
+		end
+	end
+	return kfs
+end
+
+return CurveBuilder
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX_nv_fabrik_ik">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">nv_fabrik_ik</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- NVStudio Subsystem: nv_fabrik_ik (v4)
+-- Solver Multi-Bone FABRIK (Forward And Backward Reaching Inverse Kinematics)
+-- untuk rantai N-tulang (misal: Waist -> RightShoulder -> RightElbow -> RightWrist,
+-- atau rantai sampai ujung senjata WeaponGrip + tipOffset).
+-- Menghasilkan delta Motor6D.Transform (C0 rig tetap utuh!).
+-- ══════════════════════════════════════════════════════════════════════
+
+local Kinematics = require(script.Parent:WaitForChild("nv_kinematics"))
+local FK = require(script.Parent:WaitForChild("nv_fk"))
+local JointLimits = require(script.Parent:WaitForChild("nv_joint_limits"))
+
+local FABRIK = {}
+local EPSILON = 1e-5
+
+-- Rantai preset untuk Full-Body Reach & Arm/Leg
+FABRIK.CHAINS_R15 = {
+	RightArmFull = { "Waist", "RightShoulder", "RightElbow" },
+	LeftArmFull  = { "Waist", "LeftShoulder", "LeftElbow" },
+	RightArm     = { "RightShoulder", "RightElbow" },
+	LeftArm      = { "LeftShoulder", "LeftElbow" },
+	RightLeg     = { "RightHip", "RightKnee" },
+	LeftLeg      = { "LeftHip", "LeftKnee" },
+}
+
+-- Selesaikan rantai FABRIK murni pada array titik 3D `points` (indeks 1 = root terkunci, indeks N = ujung)
+function FABRIK.solvePositions(points, goal, maxIter, tolerance)
+	local n = #points
+	if n < 2 then return points, 0 end
+
+	local lengths = table.create(n - 1)
+	local totalLen = 0
+	for i = 1, n - 1 do
+		local d = (points[i + 1] - points[i]).Magnitude
+		lengths[i] = d
+		totalLen += d
+	end
+
+	local root = points[1]
+	local solved = table.clone(points)
+	local distToGoal = (goal - root).Magnitude
+
+	if distToGoal >= totalLen - EPSILON then
+		-- Target di luar jangkauan: rentangkan lurus menuju goal
+		local dir = distToGoal > EPSILON and (goal - root).Unit or Vector3.new(0, -1, 0)
+		for i = 1, n - 1 do
+			solved[i + 1] = solved[i] + dir * lengths[i]
+		end
+		return solved, math.max(0, distToGoal - totalLen)
+	end
+
+	local tol = tolerance or 0.01
+	local iters = maxIter or 15
+	for _ = 1, iters do
+		if (solved[n] - goal).Magnitude <= tol then break end
+
+		-- Backward reaching: tarik dari ujung ke goal
+		solved[n] = goal
+		for i = n - 1, 1, -1 do
+			local seg = solved[i] - solved[i + 1]
+			local dir = seg.Magnitude > EPSILON and seg.Unit or Vector3.new(0, 1, 0)
+			solved[i] = solved[i + 1] + dir * lengths[i]
+		end
+
+		-- Forward reaching: kunci kembali root ke posisi awal
+		solved[1] = root
+		for i = 1, n - 1 do
+			local seg = solved[i + 1] - solved[i]
+			local dir = seg.Magnitude > EPSILON and seg.Unit or Vector3.new(0, -1, 0)
+			solved[i + 1] = solved[i] + dir * lengths[i]
+		end
+	end
+
+	return solved, (solved[n] - goal).Magnitude
+end
+
+-- Selesaikan rantai Motor6D menuju `goalWorld` (opsional `tipOffsetLocal` di ruang Part1 motor terakhir, mis. ujung senjata)
+function FABRIK.solveChainDelta(rigInfo, currentTransforms, motorNames, goalWorld, options)
+	local opts = options or {}
+	local tf = {}
+	for k, v in pairs(currentTransforms or {}) do tf[k] = v end
+
+	local motors = {}
+	for _, name in ipairs(motorNames) do
+		local m = rigInfo.motors[name]
+		if not m then
+			return nil, "Motor '" .. tostring(name) .. "' tidak ditemukan di rig."
+		end
+		table.insert(motors, m)
+	end
+	if #motors == 0 then return nil, "Daftar motor rantai kosong." end
+
+	local rootCF = rigInfo.rootPart.CFrame
+	local fkInit = FK.evaluate(rigInfo, tf, rootCF)
+
+	-- Kumpulkan titik joint [p1, p2, ..., pN, tip]
+	local points = {}
+	for _, m in ipairs(motors) do
+		local jCF = fkInit.joints[m.Name]
+		if not jCF then return nil, "Joint FK tidak ditemukan: " .. m.Name end
+		table.insert(points, jCF.Position)
+	end
+
+	-- Titik ujung (end-effector): bisa berupa child motor (Wrist/Ankle) atau offset ujung senjata
+	local lastMotor = motors[#motors]
+	local lastPartCF = fkInit.parts[lastMotor.Part1.Name]
+	local tipOffsetLocal = opts.tip_offset_local -- Vector3 di ruang lokal Part1 motor terakhir
+	local tipWorldPos
+	if typeof(tipOffsetLocal) == "Vector3" then
+		tipWorldPos = (lastPartCF * CFrame.new(tipOffsetLocal)).Position
+	else
+		local childList = rigInfo.childMotors[lastMotor.Part1.Name]
+		if childList and childList[1] and fkInit.joints[childList[1].Name] then
+			tipWorldPos = fkInit.joints[childList[1].Name].Position
+		else
+			tipWorldPos = (lastPartCF * CFrame.new(0, -lastMotor.Part1.Size.Y * 0.5, 0)).Position
+		end
+	end
+	table.insert(points, tipWorldPos)
+
+	-- Jalankan solver FABRIK pada posisi dunia
+	local solvedPts, residual = FABRIK.solvePositions(points, goalWorld, tonumber(opts.iterations) or 16, 0.01)
+
+	-- Konversi segmen terpecahkan kembali menjadi delta Motor6D.Transform berurutan dari pangkal ke ujung
+	local limitsMode = tostring(opts.limits_mode or "clamp")
+	local solvedDeltas = {}
+	local violations = {}
+
+	for i, m in ipairs(motors) do
+		local fkNow = FK.evaluate(rigInfo, tf, rootCF)
+		local p0CF = fkNow.parts[m.Part0.Name]
+		local c0, c1 = Kinematics.getRestC0C1(m, rigInfo.rigType)
+		local jointWorld = p0CF * c0
+		local curDelta = tf[m.Name] or CFrame.identity
+
+		-- Arah segmen saat ini (dalam ruang lokal joint setelah curDelta)
+		local curNextPos
+		if i < #motors then
+			curNextPos = fkNow.joints[motors[i + 1].Name].Position
+		elseif typeof(tipOffsetLocal) == "Vector3" then
+			curNextPos = (fkNow.parts[m.Part1.Name] * CFrame.new(tipOffsetLocal)).Position
+		else
+			local childList = rigInfo.childMotors[m.Part1.Name]
+			if childList and childList[1] and fkNow.joints[childList[1].Name] then
+				curNextPos = fkNow.joints[childList[1].Name].Position
+			else
+				curNextPos = (fkNow.parts[m.Part1.Name] * CFrame.new(0, -m.Part1.Size.Y * 0.5, 0)).Position
+			end
+		end
+
+		local curVecWorld = curNextPos - jointWorld.Position
+		local targetVecWorld = solvedPts[i + 1] - jointWorld.Position
+		if curVecWorld.Magnitude > EPSILON and targetVecWorld.Magnitude > EPSILON then
+			local curLocal = jointWorld:VectorToObjectSpace(curVecWorld)
+			local targetLocal = jointWorld:VectorToObjectSpace(targetVecWorld)
+			local stepRot = Kinematics.rotationBetween(curLocal, targetLocal)
+			local newDelta = CFrame.new(curDelta.Position) * stepRot * curDelta.Rotation
+			local clamped, vs = JointLimits.enforce(m.Name, newDelta, rigInfo.rigType, limitsMode, 0)
+			tf[m.Name] = clamped
+			solvedDeltas[m.Name] = clamped
+			for _, v in ipairs(vs) do table.insert(violations, v) end
+		end
+	end
+
+	-- Hitung error aktual setelah ROM clamp
+	local fkFinal = FK.evaluate(rigInfo, tf, rootCF)
+	local finalTip
+	if typeof(tipOffsetLocal) == "Vector3" then
+		finalTip = (fkFinal.parts[lastMotor.Part1.Name] * CFrame.new(tipOffsetLocal)).Position
+	else
+		local childList = rigInfo.childMotors[lastMotor.Part1.Name]
+		if childList and childList[1] and fkFinal.joints[childList[1].Name] then
+			finalTip = fkFinal.joints[childList[1].Name].Position
+		else
+			finalTip = (fkFinal.parts[lastMotor.Part1.Name] * CFrame.new(0, -lastMotor.Part1.Size.Y * 0.5, 0)).Position
+		end
+	end
+	local actualErr = (finalTip - goalWorld).Magnitude
+
+	return solvedDeltas, {
+		chain = motorNames,
+		residualStuds = math.floor(actualErr * 1000 + 0.5) / 1000,
+		rawFabrikResidual = math.floor(residual * 1000 + 0.5) / 1000,
+		reachable = actualErr < 0.15,
+		romViolations = violations,
+	}
+end
+
+return FABRIK
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX_nv_facs_expressions">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">nv_facs_expressions</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- NVStudio Subsystem: nv_facs_expressions (v4)
+-- Pustaka ekspresi wajah FACS resmi untuk Dynamic Head (`FaceControls`).
+-- Seluruh nama properti terverifikasi dari Roblox Creator Docs (`FaceControls`).
+-- Nilai berada pada rentang [0, 1].
+-- ══════════════════════════════════════════════════════════════════════
+
+local FACS = {}
+
+FACS.PRESETS = {
+	neutral = {},
+	angry = {
+		Corrugator = 0.85,
+		LeftBrowLowerer = 0.8, RightBrowLowerer = 0.8,
+		LeftNoseWrinkler = 0.45, RightNoseWrinkler = 0.45,
+		LeftLipCornerDown = 0.4, RightLipCornerDown = 0.4,
+		LipPresser = 0.5,
+	},
+	battle_shout = {
+		Corrugator = 0.9,
+		LeftBrowLowerer = 0.75, RightBrowLowerer = 0.75,
+		JawDrop = 0.85,
+		LeftUpperLipRaiser = 0.55, RightUpperLipRaiser = 0.55,
+		LeftLowerLipDepressor = 0.65, RightLowerLipDepressor = 0.65,
+		LeftNoseWrinkler = 0.5, RightNoseWrinkler = 0.5,
+	},
+	focused = {
+		Corrugator = 0.45,
+		LeftBrowLowerer = 0.35, RightBrowLowerer = 0.35,
+		LeftCheekRaiser = 0.3, RightCheekRaiser = 0.3,
+		LipPresser = 0.35,
+	},
+	pain = {
+		LeftEyeClosed = 0.85, RightEyeClosed = 0.85,
+		Corrugator = 0.8,
+		LeftNoseWrinkler = 0.7, RightNoseWrinkler = 0.7,
+		JawDrop = 0.4,
+		LeftLipStretcher = 0.6, RightLipStretcher = 0.6,
+	},
+	shock = {
+		LeftInnerBrowRaiser = 0.9, RightInnerBrowRaiser = 0.9,
+		LeftOuterBrowRaiser = 0.85, RightOuterBrowRaiser = 0.85,
+		LeftEyeUpperLidRaiser = 0.8, RightEyeUpperLidRaiser = 0.8,
+		JawDrop = 0.75,
+		Funneler = 0.45,
+	},
+	smirk = {
+		RightLipCornerPuller = 0.75,
+		LeftLipCornerPuller = 0.15,
+		RightCheekRaiser = 0.4,
+		LeftBrowLowerer = 0.2,
+	},
+	happy = {
+		LeftLipCornerPuller = 0.85, RightLipCornerPuller = 0.85,
+		LeftCheekRaiser = 0.65, RightCheekRaiser = 0.65,
+		JawDrop = 0.25,
+	},
+	blink = {
+		LeftEyeClosed = 1.0,
+		RightEyeClosed = 1.0,
+	},
+}
+
+-- Pemetaan default ekspresi wajah per aksi animasi (jika user tidak mengisi manual)
+FACS.ACTION_DEFAULT = {
+	melee_slash = "angry",
+	heavy_slash = "battle_shout",
+	punch = "angry",
+	kick = "battle_shout",
+	combo_3hit = "battle_shout",
+	cast_spell = "focused",
+	hit_reaction = "pain",
+	death = "pain",
+	wave = "happy",
+	block = "focused",
+	dash = "focused",
+	idle_breath = "blink",
+}
+
+function FACS.getPreset(name)
+	return FACS.PRESETS[string.lower(tostring(name or ""))]
+end
+
+function FACS.listNames()
+	local out = {}
+	for k in pairs(FACS.PRESETS) do table.insert(out, k) end
+	table.sort(out)
+	return out
+end
+
+function FACS.findFaceControls(model)
+	if not model then return nil end
+	return model:FindFirstChildWhichIsA("FaceControls", true)
+end
+
+-- Terapkan snapshot ekspresi ke FaceControls rig (skala 0..1)
+function FACS.applyExpression(model, presetName, weight)
+	local fc = FACS.findFaceControls(model)
+	if not fc then return false end
+	local preset = FACS.getPreset(presetName)
+	if not preset then return false end
+	local w = math.clamp(tonumber(weight) or 1, 0, 1)
+	for prop, val in pairs(preset) do
+		pcall(function() (fc :: any)[prop] = math.clamp(val * w, 0, 1) end)
+	end
+	return true
+end
+
+function FACS.resetExpression(model)
+	local fc = FACS.findFaceControls(model)
+	if not fc then return false end
+	local allProps = {}
+	for _, p in pairs(FACS.PRESETS) do
+		for prop in pairs(p) do allProps[prop] = true end
+	end
+	for prop in pairs(allProps) do
+		pcall(function() (fc :: any)[prop] = 0 end)
+	end
+	return true
+end
+
+-- Buat jadwal track FACS (array { time, values = { prop = float } }) sepanjang durasi animasi
+function FACS.buildExpressionTrack(expressionName, duration)
+	local name = string.lower(tostring(expressionName or ""))
+	local preset = FACS.getPreset(name)
+	if not preset or next(preset) == nil then return nil end
+	local dur = math.max(0.1, tonumber(duration) or 1.0)
+
+	if name == "blink" then
+		-- Kedip singkat alami di tengah siklus idle
+		local tMid = dur * 0.5
+		return {
+			{ time = 0, values = { LeftEyeClosed = 0, RightEyeClosed = 0 } },
+			{ time = math.max(0.05, tMid - 0.08), values = { LeftEyeClosed = 0, RightEyeClosed = 0 } },
+			{ time = tMid, values = { LeftEyeClosed = 1, RightEyeClosed = 1 } },
+			{ time = math.min(dur - 0.05, tMid + 0.1), values = { LeftEyeClosed = 0, RightEyeClosed = 0 } },
+			{ time = dur, values = { LeftEyeClosed = 0, RightEyeClosed = 0 } },
+		}
+	end
+
+	local zero = {}
+	for k in pairs(preset) do zero[k] = 0 end
+	return {
+		{ time = 0, values = zero },
+		{ time = dur * 0.25, values = preset },
+		{ time = dur * 0.72, values = preset },
+		{ time = dur, values = zero },
+	}
+end
+
+return FACS
 ]]></ProtectedString>
 			</Properties>
 		</Item>
@@ -6250,6 +7942,161 @@ return Dispatcher
 ]]></ProtectedString>
 			</Properties>
 		</Item>
+		<Item class="ModuleScript" referent="RBX_nv_spring_dynamics">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">nv_spring_dynamics</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- NVStudio Subsystem: nv_spring_dynamics (v4)
+-- Second-Order Spring-Damper Physics Baker untuk gerakan sekunder organik
+-- (overshoot, recoil, follow-through) pada sendi sekunder seperti Neck,
+-- Waist, Wrist, atau ekor/jubah kustom.
+--
+-- Persamaan orde-2:
+--   y + k1*y' + k2*y'' = x + k3*x'
+--   k1 = damping / (pi * f)
+--   k2 = 1 / ((2 * pi * f)^2)
+--   k3 = response * damping / (2 * pi * f)
+-- Menggunakan sub-stepping semi-implicit Euler stabil agar bebas ledakan/NaN.
+-- ══════════════════════════════════════════════════════════════════════
+
+local Motion = require(script.Parent:WaitForChild("nv_motion_generator"))
+
+local SpringDynamics = {}
+local PI = math.pi
+
+-- Simulasikan satu kanal skalar 1D pada sampel uniform
+function SpringDynamics.simulateChannel(samples, dt, f, zeta, r)
+	local freq = math.clamp(tonumber(f) or 2.8, 0.2, 20)
+	local damp = math.clamp(tonumber(zeta) or 0.55, 0.1, 2.0)
+	local resp = math.clamp(tonumber(r) or 0.5, -2.0, 4.0)
+
+	local k1 = damp / (PI * freq)
+	local k2 = 1 / ((2 * PI * freq) ^ 2)
+	local k3 = (resp * damp) / (2 * PI * freq)
+
+	local n = #samples
+	if n == 0 then return {} end
+
+	local out = table.create(n)
+	local y = samples[1]
+	local yd = 0
+	local xp = samples[1]
+	out[1] = y
+
+	-- Batasi step numerik agar k2_stable selalu positif (jaminan bebas divergen/NaN)
+	local maxSubDt = 0.004
+
+	for i = 2, n do
+		local x = samples[i]
+		local xd = dt > 1e-6 and ((x - xp) / dt) or 0
+		xp = x
+
+		local subSteps = math.max(1, math.ceil(dt / maxSubDt))
+		local h = dt / subSteps
+		local k2Stable = math.max(k2, h * h * 0.5 + h * k1 * 0.5, h * k1)
+
+		for _ = 1, subSteps do
+			y += h * yd
+			yd += h * (x + k3 * xd - y - k1 * yd) / k2Stable
+		end
+
+		if y ~= y then y = x; yd = 0 end -- guard NaN
+		out[i] = y
+	end
+
+	return out
+end
+
+-- Bake dinamika pegas ke array KeyframeData pada sendi target
+-- opts = { frequency = 2.8, damping = 0.55, response = 0.5, joints = { "Neck", "RightWrist", "LeftWrist" }, fps = 24 }
+function SpringDynamics.bakeKeyframes(keyframes, opts)
+	if #keyframes < 2 then return keyframes end
+	table.sort(keyframes, function(a, b) return a.time < b.time end)
+
+	local o = opts or {}
+	local freq = tonumber(o.frequency) or 2.8
+	local damp = tonumber(o.damping) or 0.55
+	local resp = tonumber(o.response) or 0.5
+	local fps = math.clamp(tonumber(o.fps) or 24, 12, 60)
+
+	local targetJoints = {}
+	if type(o.joints) == "table" and #o.joints > 0 then
+		for _, j in ipairs(o.joints) do targetJoints[tostring(j)] = true end
+	else
+		targetJoints = { Neck = true, RightWrist = true, LeftWrist = true, Waist = true }
+	end
+
+	local totalDur = keyframes[#keyframes].time
+	if totalDur <= 0.05 then return keyframes end
+
+	local steps = math.clamp(math.floor(totalDur * fps), 4, 120)
+	local dt = totalDur / steps
+
+	-- Sampel semua sendi pada grid seragam
+	local dense = {}
+	local activeTarget = {}
+	for s = 0, steps do
+		local t = s * dt
+		local sampled = Motion.sampleAtTime(keyframes, t)
+		dense[s + 1] = { time = t, poses = sampled }
+		for mName in pairs(sampled) do
+			if targetJoints[mName] then activeTarget[mName] = true end
+		end
+	end
+
+	-- Terapkan spring-damper per komponen (px, py, pz, rx, ry, rz) untuk setiap targetJoint
+	for mName in pairs(activeTarget) do
+		local cpx, cpy, cpz, crx, cry, crz = {}, {}, {}, {}, {}, {}
+		for i = 1, #dense do
+			local cf = dense[i].poses[mName] or CFrame.identity
+			local rx, ry, rz = cf:ToEulerAnglesXYZ()
+			cpx[i], cpy[i], cpz[i] = cf.Position.X, cf.Position.Y, cf.Position.Z
+			crx[i], cry[i], crz[i] = rx, ry, rz
+		end
+
+		local opx = SpringDynamics.simulateChannel(cpx, dt, freq, damp, resp)
+		local opy = SpringDynamics.simulateChannel(cpy, dt, freq, damp, resp)
+		local opz = SpringDynamics.simulateChannel(cpz, dt, freq, damp, resp)
+		local orx = SpringDynamics.simulateChannel(crx, dt, freq, damp, resp)
+		local ory = SpringDynamics.simulateChannel(cry, dt, freq, damp, resp)
+		local orz = SpringDynamics.simulateChannel(crz, dt, freq, damp, resp)
+
+		for i = 1, #dense do
+			dense[i].poses[mName] = CFrame.new(opx[i], opy[i], opz[i])
+				* CFrame.fromEulerAnglesXYZ(orx[i], ory[i], orz[i])
+		end
+	end
+
+	-- Pertahankan seluruh marker dari keyframe asli pada sampel terdekat
+	for _, origKf in ipairs(keyframes) do
+		if origKf.markers and #origKf.markers > 0 then
+			local idx = math.clamp(math.floor(origKf.time / dt + 0.5) + 1, 1, #dense)
+			dense[idx].markers = dense[idx].markers or {}
+			for _, m in ipairs(origKf.markers) do
+				table.insert(dense[idx].markers, m)
+			end
+		end
+	end
+
+	for _, d in ipairs(dense) do
+		d.ease = "CubicV2"
+		d.dir = "InOut"
+	end
+
+	return dense
+end
+
+return SpringDynamics
+]]></ProtectedString>
+			</Properties>
+		</Item>
 		<Item class="ModuleScript" referent="RBX_nv_vfx_composer">
 			<Properties>
 				<BinaryString name="AttributesSerialize"></BinaryString>
@@ -6266,6 +8113,9 @@ return Dispatcher
 -- dari 10 archetype tingkat tinggi + palet warna + pustaka tekstur terverifikasi.
 -- Setiap emitter/beam diberi Attribute standar: EmitCount, EmitDelay, EmitDuration.
 -- ══════════════════════════════════════════════════════════════════════
+
+local Harmony = require(script.Parent:WaitForChild("nv_color_harmony"))
+local MeshLayers = require(script.Parent:WaitForChild("nv_vfx_mesh_layers"))
 
 local Composer = {}
 
@@ -6471,10 +8321,10 @@ function Composer.compose(targetParent, config)
 	local duration = math.max(0.05, tonumber(config.duration) or (arch == "aura" and 3.0 or 0.45))
 
 	local defPal = DEFAULT_PALETTES[arch]
-	local pal = type(config.palette) == "table" and config.palette or {}
-	local cPrimary = toColor3(pal.primary, defPal.primary)
-	local cSecondary = toColor3(pal.secondary, defPal.secondary)
-	local cAccent = pal.accent and toColor3(pal.accent, defPal.secondary) or cPrimary:Lerp(Color3.new(0, 0, 0), 0.35)
+	local resolvedPal = Harmony.resolvePalette(config.element, config.harmony, config.palette) or {}
+	local cPrimary = toColor3(resolvedPal.primary, defPal.primary)
+	local cSecondary = toColor3(resolvedPal.secondary, defPal.secondary)
+	local cAccent = resolvedPal.accent and toColor3(resolvedPal.accent, defPal.secondary) or cPrimary:Lerp(Color3.new(0, 0, 0), 0.35)
 
 	local layers = type(config.layers) == "table" and config.layers or {}
 	local useCore     = layers.core ~= false
@@ -6501,6 +8351,11 @@ function Composer.compose(targetParent, config)
 
 	local isPhysicalAnchor = (arch == "projectile" or arch == "charge_up") and useCore
 	local root = makeAnchorPart(name, parent, isPhysicalAnchor, cSecondary, scale)
+	if typeof(config.cframe) == "CFrame" then
+		root.CFrame = config.cframe
+	elseif type(config.origin) == "table" and #config.origin >= 3 then
+		root.CFrame = CFrame.new(tonumber(config.origin[1]) or 0, tonumber(config.origin[2]) or 0, tonumber(config.origin[3]) or 0)
+	end
 	root:SetAttribute("NV_Archetype", arch)
 	root:SetAttribute("NV_Category", category)
 	root:SetAttribute("NV_Duration", duration)
@@ -6816,6 +8671,34 @@ function Composer.compose(targetParent, config)
 		track(makeSoundPlaceholder(root, arch == "aura" or arch == "charge_up"))
 	end
 
+	-- v4: Animated Mesh Layer opsional (shockwave_dome, shockwave_ring, crescent_arc, ground_crater, pillar_beam)
+	if config.mesh_layer and tostring(config.mesh_layer) ~= "" then
+		local meshCreated = MeshLayers.attach(root, config.mesh_layer, cPrimary, cSecondary, scale, duration)
+		for _, m in ipairs(meshCreated) do table.insert(created, m) end
+	end
+
+	-- v4: Flipbook & Squash opsional pada seluruh ParticleEmitter
+	if type(config.flipbook) == "table" then
+		local fb = config.flipbook
+		for _, inst in ipairs(created) do
+			if inst:IsA("ParticleEmitter") then
+				if fb.layout then
+					pcall(function() inst.FlipbookLayout = (Enum.ParticleFlipbookLayout :: any)[tostring(fb.layout)] end)
+				end
+				if fb.mode then
+					pcall(function() inst.FlipbookMode = (Enum.ParticleFlipbookMode :: any)[tostring(fb.mode)] end)
+				end
+				if fb.framerate then
+					local fr = tonumber(fb.framerate) or 24
+					pcall(function() inst.FlipbookFramerate = NumberRange.new(fr, fr) end)
+				end
+				if fb.start_random ~= nil then
+					pcall(function() inst.FlipbookStartRandom = fb.start_random == true end)
+				end
+			end
+		end
+	end
+
 	return {
 		status = "success",
 		root = root,
@@ -6823,6 +8706,8 @@ function Composer.compose(targetParent, config)
 			name = name,
 			archetype = arch,
 			category = category,
+			element = config.element,
+			meshLayer = config.mesh_layer,
 			path = root:GetFullName(),
 			createdCount = #created,
 			duration = duration,
@@ -6831,6 +8716,179 @@ function Composer.compose(targetParent, config)
 end
 
 return Composer
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX_nv_vfx_mesh_layers">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">nv_vfx_mesh_layers</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- NVStudio Subsystem: nv_vfx_mesh_layers (v4)
+-- Pembangun geometri VFX konkret (Shockwave Dome, Shockwave Ring,
+-- Crescent Slash Arc, Ground Impact Crater, Pillar Beam) dengan
+-- Attribute tween standar (NV_TweenStartSize, NV_TweenEndSize,
+-- NV_TweenDuration, NV_SpinDegPerSec) agar 100% patuh Rule 11.
+-- ══════════════════════════════════════════════════════════════════════
+
+local TweenService = game:GetService("TweenService")
+
+local MeshLayers = {}
+
+MeshLayers.TYPES = {
+	"shockwave_dome", "shockwave_ring", "crescent_arc", "ground_crater", "pillar_beam",
+}
+
+local function makeBase(name, parent, shape, material, color, transparency, size)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Shape = shape
+	p.Material = material
+	p.Color = color
+	p.Transparency = transparency
+	p.Size = size
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Massless = true
+	p.Parent = parent
+	return p
+end
+
+-- Tambahkan layer mesh konkret ke `rootPart`
+function MeshLayers.attach(rootPart, layerType, colorPrimary, colorSecondary, scale, duration)
+	local kind = string.lower(tostring(layerType or ""))
+	local s = math.max(0.1, tonumber(scale) or 1.0)
+	local dur = math.max(0.1, tonumber(duration) or 0.45)
+	local created = {}
+
+	local container = Instance.new("Folder")
+	container.Name = "MeshLayer_" .. kind
+	container:SetAttribute("NV_MeshLayerType", kind)
+	container.Parent = rootPart
+	table.insert(created, container)
+
+	if kind == "shockwave_dome" then
+		local dome = makeBase("ShockwaveDome", container, Enum.PartType.Ball, Enum.Material.ForceField, colorPrimary, 0.2, Vector3.new(1, 1, 1) * s)
+		dome.CFrame = rootPart.CFrame
+		dome:SetAttribute("NV_TweenStartSize", Vector3.new(1, 1, 1) * s)
+		dome:SetAttribute("NV_TweenEndSize", Vector3.new(12, 12, 12) * s)
+		dome:SetAttribute("NV_TweenStartTrans", 0.15)
+		dome:SetAttribute("NV_TweenEndTrans", 1.0)
+		dome:SetAttribute("NV_TweenDuration", dur)
+		table.insert(created, dome)
+
+	elseif kind == "shockwave_ring" then
+		local ring = makeBase("GroundRing", container, Enum.PartType.Cylinder, Enum.Material.Neon, colorSecondary, 0.25, Vector3.new(0.25, 1.2, 1.2) * s)
+		ring.CFrame = rootPart.CFrame * CFrame.Angles(0, 0, math.rad(90))
+		ring:SetAttribute("NV_TweenStartSize", Vector3.new(0.3, 1.5, 1.5) * s)
+		ring:SetAttribute("NV_TweenEndSize", Vector3.new(0.08, 14, 14) * s)
+		ring:SetAttribute("NV_TweenStartTrans", 0.2)
+		ring:SetAttribute("NV_TweenEndTrans", 1.0)
+		ring:SetAttribute("NV_TweenDuration", dur)
+		table.insert(created, ring)
+
+	elseif kind == "crescent_arc" then
+		local segs = 5
+		local radius = 3.2 * s
+		for i = 1, segs do
+			local frac = (i - 1) / (segs - 1) - 0.5
+			local angle = frac * math.rad(110)
+			local thickness = (1 - math.abs(frac) * 1.4) * 0.55 * s
+			local blade = makeBase("CrescentSeg_" .. i, container, Enum.PartType.Block, Enum.Material.Neon,
+				i == 3 and colorSecondary or colorPrimary, 0.12, Vector3.new(thickness, 0.18 * s, 1.45 * s))
+			blade.CFrame = rootPart.CFrame
+				* CFrame.Angles(0, angle, 0)
+				* CFrame.new(0, 0, -radius)
+			blade:SetAttribute("NV_TweenStartSize", blade.Size)
+			blade:SetAttribute("NV_TweenEndSize", blade.Size * Vector3.new(0.3, 0.4, 1.8))
+			blade:SetAttribute("NV_TweenStartTrans", 0.1)
+			blade:SetAttribute("NV_TweenEndTrans", 1.0)
+			blade:SetAttribute("NV_TweenDuration", dur)
+			table.insert(created, blade)
+		end
+
+	elseif kind == "ground_crater" then
+		local rocks = 10
+		local radius = 3.6 * s
+		for i = 1, rocks do
+			local theta = (i / rocks) * math.pi * 2
+			local sz = Vector3.new(1.1 + (i % 3) * 0.35, 0.8 + (i % 2) * 0.4, 1.2) * s
+			local rock = makeBase("CraterRock_" .. i, container, Enum.PartType.Block, Enum.Material.Basalt,
+				Color3.fromRGB(68, 66, 70), 0, sz)
+			rock.CFrame = rootPart.CFrame
+				* CFrame.Angles(0, theta, 0)
+				* CFrame.new(0, -0.25 * s, -radius)
+				* CFrame.Angles(math.rad(-28 - (i % 3) * 8), 0, math.rad((i % 2 == 0 and 1 or -1) * 10))
+			rock:SetAttribute("NV_TweenStartSize", sz * 0.2)
+			rock:SetAttribute("NV_TweenEndSize", sz)
+			rock:SetAttribute("NV_TweenStartTrans", 0)
+			rock:SetAttribute("NV_TweenEndTrans", 0.95)
+			rock:SetAttribute("NV_TweenDuration", dur * 1.4)
+			table.insert(created, rock)
+		end
+
+	elseif kind == "pillar_beam" then
+		local pillar = makeBase("EnergyPillar", container, Enum.PartType.Cylinder, Enum.Material.Neon, colorPrimary, 0.18, Vector3.new(24, 2.2, 2.2) * s)
+		pillar.CFrame = rootPart.CFrame * CFrame.new(0, 12 * s, 0) * CFrame.Angles(0, 0, math.rad(90))
+		pillar:SetAttribute("NV_TweenStartSize", Vector3.new(24, 3.2, 3.2) * s)
+		pillar:SetAttribute("NV_TweenEndSize", Vector3.new(28, 0.2, 0.2) * s)
+		pillar:SetAttribute("NV_TweenStartTrans", 0.15)
+		pillar:SetAttribute("NV_TweenEndTrans", 1.0)
+		pillar:SetAttribute("NV_TweenDuration", dur)
+		table.insert(created, pillar)
+	else
+		container:Destroy()
+		return {}
+	end
+
+	return created
+end
+
+-- Putar animasi tween pada semua Part yang memiliki Attribute NV_Tween* lalu pulihkan state awal
+function MeshLayers.previewTweens(root)
+	local animated = 0
+	for _, d in ipairs(root:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local endSize = d:GetAttribute("NV_TweenEndSize")
+			local endTrans = d:GetAttribute("NV_TweenEndTrans")
+			local dur = tonumber(d:GetAttribute("NV_TweenDuration"))
+			if dur and (typeof(endSize) == "Vector3" or type(endTrans) == "number") then
+				animated += 1
+				local origSize = d.Size
+				local origTrans = d.Transparency
+				local startSize = d:GetAttribute("NV_TweenStartSize")
+				local startTrans = d:GetAttribute("NV_TweenStartTrans")
+				if typeof(startSize) == "Vector3" then d.Size = startSize end
+				if type(startTrans) == "number" then d.Transparency = startTrans end
+
+				local goal = {}
+				if typeof(endSize) == "Vector3" then goal.Size = endSize end
+				if type(endTrans) == "number" then goal.Transparency = endTrans end
+
+				local tw = TweenService:Create(d, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal)
+				tw:Play()
+				task.delay(dur + 0.15, function()
+					if d and d.Parent then
+						d.Size = origSize
+						d.Transparency = origTrans
+					end
+				end)
+			end
+		end
+	end
+	return animated
+end
+
+return MeshLayers
 ]]></ProtectedString>
 			</Properties>
 		</Item>
@@ -7573,6 +9631,323 @@ end
 ]]></ProtectedString>
 			</Properties>
 		</Item>
+		<Item class="ModuleScript" referent="RBX_play_preview">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">play_preview</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- Skill Module: play_preview (v4)
+-- Real-Time Synchronized Playback Director (60fps via RunService.Heartbeat)
+-- di Edit Mode Studio:
+--   - Memutar KeyframeSequence atau CurveAnimation via Motor6D.Transform (C0 utuh!)
+--   - Menggerakkan ekspresi FaceControls bila ada di CurveAnimation atau parameter
+--   - Memicu template VFX secara sinkron tepat pada timestamp KeyframeMarker / MarkerCurve
+--   - Opsional mengarahkan kamera otomatis ke karakter
+--   - Otomatis mengembalikan rig ke rest pose setelah selesai (maks 10 detik)
+-- ══════════════════════════════════════════════════════════════════════
+
+local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
+
+local Dispatcher = require(script.Parent:WaitForChild("nv_anim_dispatcher"))
+local CurveBuilder = require(script.Parent:WaitForChild("nv_curve_builder"))
+local Motion = require(script.Parent:WaitForChild("nv_motion_generator"))
+local FACS = require(script.Parent:WaitForChild("nv_facs_expressions"))
+local PreviewVfx = require(script.Parent:WaitForChild("preview_vfx"))
+local FocusCamera = require(script.Parent:WaitForChild("focus_camera"))
+
+local activePlaybackConn = nil
+
+return function(targetInstance, data, ctx, targetPath)
+	if not targetInstance then
+		return { status = "error", error = "Target rig tidak ditemukan: " .. tostring(targetPath) }
+	end
+	local rigInfo = Dispatcher.getRigInfo(targetInstance)
+	if not rigInfo then
+		return { status = "error", error = "Target bukan model rig valid: " .. targetInstance:GetFullName() }
+	end
+
+	local payload = {}
+	pcall(function()
+		if data and data ~= "" then
+			payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
+		end
+	end)
+
+	-- Hentikan playback lama bila masih berjalan
+	if activePlaybackConn then
+		pcall(function() activePlaybackConn:Disconnect() end)
+		activePlaybackConn = nil
+	end
+
+	local seq = Dispatcher.findClip(rigInfo, payload.clip or payload.clipName)
+	if not seq then
+		return { status = "error", error = "Clip animasi tidak ditemukan di AnimSaves rig '" .. rigInfo.model.Name .. "'." }
+	end
+
+	local isCurve = seq:IsA("CurveAnimation")
+	local kfs = nil
+	local dur = 0
+	local markers = {}
+
+	if isCurve then
+		dur, markers = CurveBuilder.getCurveMetadata(seq)
+	else
+		kfs = Dispatcher.readKeyframeSequence(rigInfo, seq)
+		dur = #kfs > 0 and kfs[#kfs].time or 0
+		for _, kf in ipairs(kfs) do
+			if kf.markers then
+				for _, m in ipairs(kf.markers) do
+					table.insert(markers, { time = kf.time, name = m.name, value = m.value })
+				end
+			end
+		end
+	end
+
+	if dur <= 1e-4 then
+		return { status = "error", error = "Durasi clip 0 detik, tidak dapat diputar." }
+	end
+
+	local speed = math.clamp(tonumber(payload.speed) or 1.0, 0.1, 4.0)
+	local loops = math.clamp(tonumber(payload.loops) or (seq.Loop and 2 or 1), 1, 5)
+	local maxPlaySec = math.min(10.0, (dur / speed) * loops)
+	local restoreAfter = payload.restore_after ~= false
+
+	local vfxInst = payload.vfx_target and ctx and ctx.getInstanceFromPath and ctx.getInstanceFromPath(tostring(payload.vfx_target)) or nil
+	local fc = FACS.findFaceControls(rigInfo.model)
+
+	if payload.focus_camera ~= false then
+		pcall(FocusCamera, rigInfo.model, { angle = payload.camera_angle or "three_quarter" }, ctx, rigInfo.model:GetFullName())
+	end
+
+	Dispatcher.ensureRestBackup(rigInfo)
+	local startClock = os.clock()
+	local firedInCycle = {}
+	local lastCycle = -1
+
+	activePlaybackConn = RunService.Heartbeat:Connect(function()
+		local elapsed = os.clock() - startClock
+		if elapsed >= maxPlaySec then
+			if activePlaybackConn then
+				activePlaybackConn:Disconnect()
+				activePlaybackConn = nil
+			end
+			if restoreAfter then
+				Dispatcher.applyTransforms(rigInfo, {})
+				if fc then FACS.resetExpression(rigInfo.model) end
+			end
+			return
+		end
+
+		local simTime = elapsed * speed
+		local cycle = math.floor(simTime / dur)
+		local tLocal = simTime - cycle * dur
+		if cycle ~= lastCycle then
+			lastCycle = cycle
+			table.clear(firedInCycle)
+		end
+
+		if isCurve then
+			local poses, facs = CurveBuilder.sampleCurveAtTime(rigInfo, seq, tLocal)
+			Dispatcher.applyTransforms(rigInfo, poses)
+			if fc then
+				for prop, val in pairs(facs) do
+					pcall(function() (fc :: any)[prop] = val end)
+				end
+			end
+		else
+			local poses = Motion.sampleAtTime(kfs, tLocal)
+			Dispatcher.applyTransforms(rigInfo, poses)
+		end
+
+		-- Picu VFX pada marker yang terlewati di siklus ini
+		if vfxInst then
+			for idx, m in ipairs(markers) do
+				if not firedInCycle[idx] and tLocal >= m.time then
+					firedInCycle[idx] = true
+					pcall(PreviewVfx, vfxInst, { duration = 0.5 }, ctx, vfxInst:GetFullName())
+				end
+			end
+		end
+	end)
+
+	return {
+		status = "success",
+		result = {
+			clipName = seq.Name,
+			format = seq.ClassName,
+			duration = math.floor(dur * 1000 + 0.5) / 1000,
+			playbackSeconds = math.floor(maxPlaySec * 100 + 0.5) / 100,
+			speed = speed,
+			loops = loops,
+			markerCount = #markers,
+			syncedVfx = vfxInst and vfxInst:GetFullName() or nil,
+			message = string.format("Memutar '%s' (%s) secara real-time selama %.2fs di Viewport Studio (C0 utuh).",
+				seq.Name, seq.ClassName, maxPlaySec),
+		},
+	}
+end
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX_play_vfx_sequence">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">play_vfx_sequence</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- Skill Module: play_vfx_sequence (v4)
+-- Memutar koreografi VFX multi-tahap secara real-time di Viewport Studio:
+--   - Menjalankan tiap stage tepat pada Attribute NV_StageTime
+--   - Memicu particle burst, Beam/Trail/Light, Animated Mesh Tweens, dan
+--     temporary Lighting.BloomEffect flash (otomatis dipulihkan!)
+--   - Opsional sinkron dengan animasi karakter (`sync_rig` + `sync_clip`)
+-- ══════════════════════════════════════════════════════════════════════
+
+local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+
+local PreviewVfx = require(script.Parent:WaitForChild("preview_vfx"))
+local MeshLayers = require(script.Parent:WaitForChild("nv_vfx_mesh_layers"))
+local PlayPreview = require(script.Parent:WaitForChild("play_preview"))
+
+local bloomActiveFlashes = 0
+local bloomOrigIntensity = nil
+local bloomTempInst = nil
+local bloomTargetInst = nil
+
+local function flashBloom(intensity, dur)
+	if bloomActiveFlashes == 0 then
+		local existing = Lighting:FindFirstChildOfClass("BloomEffect")
+		if existing then
+			bloomTargetInst = existing
+			bloomOrigIntensity = existing.Intensity
+			bloomTempInst = nil
+		else
+			local created = Instance.new("BloomEffect")
+			created.Name = "_NV_PreviewBloom"
+			created.Intensity = 0
+			created.Parent = Lighting
+			bloomTargetInst = created
+			bloomOrigIntensity = 0
+			bloomTempInst = created
+		end
+	end
+
+	local bloom = bloomTargetInst
+	if not (bloom and bloom.Parent) then return end
+	bloomActiveFlashes += 1
+	bloom.Intensity = math.max(bloom.Intensity, math.clamp(intensity, 0.2, 4.0))
+
+	local targetRest = bloomOrigIntensity or 0
+	local tw = TweenService:Create(bloom, TweenInfo.new(math.max(0.15, dur * 0.6), Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Intensity = targetRest,
+	})
+	tw:Play()
+	task.delay(dur + 0.12, function()
+		bloomActiveFlashes = math.max(0, bloomActiveFlashes - 1)
+		if bloomActiveFlashes == 0 then
+			if bloomTempInst and bloomTempInst.Parent then
+				bloomTempInst:Destroy()
+			elseif bloomTargetInst and bloomTargetInst.Parent and bloomOrigIntensity ~= nil then
+				bloomTargetInst.Intensity = bloomOrigIntensity
+			end
+			bloomTempInst = nil
+			bloomTargetInst = nil
+			bloomOrigIntensity = nil
+		end
+	end)
+end
+
+return function(targetInstance, data, ctx, targetPath)
+	if not targetInstance then
+		return { status = "error", error = "Target VFX Sequence tidak ditemukan: " .. tostring(targetPath) }
+	end
+
+	local payload = {}
+	pcall(function()
+		if data and data ~= "" then
+			payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
+		end
+	end)
+
+	local stages = {}
+	for _, child in ipairs(targetInstance:GetChildren()) do
+		local tStart = tonumber(child:GetAttribute("NV_StageTime"))
+		if tStart ~= nil then
+			table.insert(stages, {
+				inst = child,
+				time = tStart,
+				duration = tonumber(child:GetAttribute("NV_StageDuration")) or 0.5,
+				flashBloom = tonumber(child:GetAttribute("NV_FlashBloom")),
+			})
+		end
+	end
+	table.sort(stages, function(a, b) return a.time < b.time end)
+
+	if #stages == 0 then
+		-- Fallback: jika target bukan multi-stage sequence, jalankan preview_vfx + mesh tween langsung
+		local r = PreviewVfx(targetInstance, payload, ctx, targetPath)
+		MeshLayers.previewTweens(targetInstance)
+		return r
+	end
+
+	-- Sinkronisasi opsional dengan rig & animasi
+	if payload.sync_rig and ctx and ctx.getInstanceFromPath then
+		local rigInst = ctx.getInstanceFromPath(tostring(payload.sync_rig))
+		if rigInst then
+			pcall(PlayPreview, rigInst, {
+				clip = payload.sync_clip,
+				focus_camera = payload.focus_camera,
+			}, ctx, rigInst:GetFullName())
+		end
+	end
+
+	local speed = math.clamp(tonumber(payload.speed) or 1.0, 0.2, 4.0)
+	for _, st in ipairs(stages) do
+		local delaySec = st.time / speed
+		local runStage = function()
+			if not st.inst or not st.inst.Parent then return end
+			pcall(PreviewVfx, st.inst, { duration = st.duration / speed }, ctx, st.inst:GetFullName())
+			pcall(MeshLayers.previewTweens, st.inst)
+			if st.flashBloom and st.flashBloom > 0 then
+				pcall(flashBloom, st.flashBloom, st.duration / speed)
+			end
+		end
+		if delaySec <= 0.001 then
+			runStage()
+		else
+			task.delay(delaySec, runStage)
+		end
+	end
+
+	local totalDur = tonumber(targetInstance:GetAttribute("NV_TotalDuration")) or (stages[#stages].time + stages[#stages].duration)
+	return {
+		status = "success",
+		result = {
+			sequence = targetInstance:GetFullName(),
+			stagesScheduled = #stages,
+			totalDuration = math.floor((totalDur / speed) * 100 + 0.5) / 100,
+			message = string.format("Memutar VFX Sequence '%s' (%d tahap, durasi %.2fs).",
+				targetInstance.Name, #stages, totalDur / speed),
+		},
+	}
+end
+]]></ProtectedString>
+			</Properties>
+		</Item>
 		<Item class="ModuleScript" referent="RBX_preview_animation">
 			<Properties>
 				<BinaryString name="AttributesSerialize"></BinaryString>
@@ -7618,7 +9993,7 @@ return function(targetInstance, data, ctx, targetPath)
 		return { status = "error", error = "Clip animasi tidak ditemukan di AnimSaves rig '" .. rigInfo.model.Name .. "'." }
 	end
 
-	local kfs = Dispatcher.readKeyframeSequence(rigInfo, seq)
+	local kfs = Dispatcher.readClip(rigInfo, seq)
 	if #kfs == 0 then
 		return { status = "error", error = "Clip '" .. seq.Name .. "' tidak memiliki keyframe." }
 	end
@@ -7953,6 +10328,177 @@ end
 ]]></ProtectedString>
 			</Properties>
 		</Item>
+		<Item class="ModuleScript" referent="RBX_retarget_animation">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">retarget_animation</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- Skill Module: retarget_animation (v4)
+-- Memindahkan & mengonversi clip animasi antar rig (R15 <-> R6 atau skala
+-- karakter berbeda dengan kompensasi proporsi tinggi Root).
+-- ══════════════════════════════════════════════════════════════════════
+
+local HttpService = game:GetService("HttpService")
+local Dispatcher = require(script.Parent:WaitForChild("nv_anim_dispatcher"))
+local CurveBuilder = require(script.Parent:WaitForChild("nv_curve_builder"))
+local PoseLibrary = require(script.Parent:WaitForChild("nv_pose_library"))
+local Layers = require(script.Parent:WaitForChild("nv_motion_layers"))
+
+local function r6ToR15Poses(posesR6)
+	local out = {}
+	for mName, cf in pairs(posesR6) do
+		local rx, ry, rz = cf:ToEulerAnglesXYZ()
+		local dx, dy, dz = math.deg(rx), math.deg(ry), math.deg(rz)
+		local p = cf.Position
+		if mName == "RootJoint" then
+			out["Root"] = CFrame.new(p.X, p.Z, -p.Y) * CFrame.fromEulerAnglesXYZ(math.rad(dx), math.rad(dz), math.rad(dy))
+		elseif mName == "Neck" then
+			out["Neck"] = CFrame.fromEulerAnglesXYZ(math.rad(dx), math.rad(dz), math.rad(dy))
+		elseif mName == "Left Shoulder" then
+			out["LeftShoulder"] = CFrame.fromEulerAnglesXYZ(math.rad(-dz), math.rad(dy), math.rad(-dx))
+		elseif mName == "Right Shoulder" then
+			out["RightShoulder"] = CFrame.fromEulerAnglesXYZ(math.rad(dz), math.rad(dy), math.rad(dx))
+		elseif mName == "Left Hip" then
+			out["LeftHip"] = CFrame.fromEulerAnglesXYZ(math.rad(-dz), math.rad(dy), math.rad(-dx))
+		elseif mName == "Right Hip" then
+			out["RightHip"] = CFrame.fromEulerAnglesXYZ(math.rad(dz), math.rad(dy), math.rad(dx))
+		end
+	end
+	return out
+end
+
+local function r15ToR6Poses(posesR15)
+	local degTable = {}
+	for mName, cf in pairs(posesR15) do
+		local rx, ry, rz = cf:ToEulerAnglesXYZ()
+		degTable[mName] = {
+			angles = { math.deg(rx), math.deg(ry), math.deg(rz) },
+			pos = cf.Position.Magnitude > 1e-4 and { cf.Position.X, cf.Position.Y, cf.Position.Z } or nil,
+		}
+	end
+	local rawR6 = PoseLibrary.r15ToR6(degTable)
+	local out = {}
+	for mName, entry in pairs(rawR6) do
+		out[mName] = PoseLibrary.entryToCFrame(entry)
+	end
+	return out
+end
+
+local function getRigHeight(model)
+	local _, size = model:GetBoundingBox()
+	return math.max(1, size.Y)
+end
+
+return function(targetInstance, data, ctx, targetPath)
+	if not targetInstance then
+		return { status = "error", error = "Source rig tidak ditemukan: " .. tostring(targetPath) }
+	end
+	local srcRig = Dispatcher.getRigInfo(targetInstance)
+	if not srcRig then
+		return { status = "error", error = "Target sumber bukan model rig valid: " .. targetInstance:GetFullName() }
+	end
+
+	local payload = {}
+	pcall(function()
+		payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
+	end)
+
+	local dstInst = targetInstance
+	if payload.destination_rig and tostring(payload.destination_rig) ~= "" then
+		dstInst = ctx and ctx.getInstanceFromPath and ctx.getInstanceFromPath(tostring(payload.destination_rig)) or nil
+		if not dstInst then
+			return { status = "error", error = "Destination rig tidak ditemukan pada path: " .. tostring(payload.destination_rig) }
+		end
+	end
+	local dstRig = Dispatcher.getRigInfo(dstInst)
+	if not dstRig then
+		return { status = "error", error = "Destination rig tidak valid: " .. tostring(payload.destination_rig) }
+	end
+
+	local clipName = tostring(payload.clip or payload.clipName or "")
+	local srcClip = Dispatcher.findClip(srcRig, clipName)
+	if not srcClip then
+		return { status = "error", error = "Clip '" .. clipName .. "' tidak ditemukan di AnimSaves sumber." }
+	end
+
+	local kfs = srcClip:IsA("CurveAnimation")
+		and CurveBuilder.readCurveAnimation(srcRig, srcClip, 24)
+		or Dispatcher.readKeyframeSequence(srcRig, srcClip)
+
+	local heightRatio = getRigHeight(dstRig.model) / getRigHeight(srcRig.model)
+	local retargeted = {}
+
+	for _, kf in ipairs(kfs) do
+		local newPoses
+		if srcRig.rigType == "R15" and dstRig.rigType == "R6" then
+			newPoses = r15ToR6Poses(kf.poses)
+		elseif srcRig.rigType == "R6" and dstRig.rigType == "R15" then
+			newPoses = r6ToR15Poses(kf.poses)
+		else
+			newPoses = {}
+			for mName, cf in pairs(kf.poses) do
+				if dstRig.motors[mName] then newPoses[mName] = cf end
+			end
+		end
+
+		-- Skalakan translasi Root sesuai rasio tinggi karakter tujuan
+		for _, rootName in ipairs({ "Root", "RootJoint" }) do
+			if newPoses[rootName] and math.abs(heightRatio - 1) > 0.02 then
+				local cf = newPoses[rootName]
+				newPoses[rootName] = CFrame.new(cf.Position * heightRatio) * cf.Rotation
+			end
+		end
+
+		table.insert(retargeted, {
+			time = kf.time,
+			poses = newPoses,
+			ease = kf.ease,
+			dir = kf.dir,
+			markers = kf.markers,
+		})
+	end
+
+	local romV = Layers.enforceLimits(dstRig, retargeted, tostring(payload.limits_mode or "clamp"))
+	local animSaves = dstRig.model:FindFirstChild("AnimSaves")
+	if not animSaves then
+		animSaves = Instance.new("Model")
+		animSaves.Name = "AnimSaves"
+		animSaves.Parent = dstRig.model
+	end
+
+	local outName = tostring(payload.output_clip or (srcClip.Name .. "_" .. dstRig.rigType))
+	local old = animSaves:FindFirstChild(outName)
+	if old then old:Destroy() end
+
+	local useCurve = string.lower(tostring(payload.format or "")) == "curveanimation"
+	local outInst = useCurve
+		and CurveBuilder.buildCurveAnimation(dstRig, outName, retargeted, { loop = srcClip.Loop, priority = srcClip.Priority })
+		or Dispatcher.buildKeyframeSequence(dstRig, outName, retargeted, { loop = srcClip.Loop, priority = srcClip.Priority })
+	outInst.Parent = animSaves
+
+	return {
+		status = "success",
+		result = {
+			source = srcRig.model.Name .. " (" .. srcRig.rigType .. ")",
+			destination = dstRig.model.Name .. " (" .. dstRig.rigType .. ")",
+			heightRatio = math.floor(heightRatio * 100 + 0.5) / 100,
+			outputClip = outName,
+			savedPath = outInst:GetFullName(),
+			quality = Layers.analyzeQuality(dstRig, retargeted, romV, false),
+			message = string.format("Berhasil me-retarget '%s' (%s -> %s, rasio tinggi %.2fx) ke '%s'.",
+				srcClip.Name, srcRig.rigType, dstRig.rigType, heightRatio, outInst:GetFullName()),
+		},
+	}
+end
+]]></ProtectedString>
+			</Properties>
+		</Item>
 		<Item class="ModuleScript" referent="RBX_rollback_script">
 			<Properties>
 				<BinaryString name="AttributesSerialize"></BinaryString>
@@ -7981,6 +10527,131 @@ end
     else
         return { status = "error", error = "Target BUKAN Script (ClassName: " .. targetInstance.ClassName .. ")." }
     end
+end
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX_run_module_test">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">run_module_test</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- Skill Module: run_module_test (v4)
+-- Menjalankan fungsi pada ModuleScript milik user secara terisolasi:
+--   - Clone module agar tidak mencemari cache require()
+--   - Bungkus dalam ChangeHistoryService recording lalu Cancel (zero side-effects)
+--   - Capture LogService output + timeout 5 detik
+-- ══════════════════════════════════════════════════════════════════════
+
+local HttpService = game:GetService("HttpService")
+local LogService = game:GetService("LogService")
+local ChangeHistoryService = game:GetService("ChangeHistoryService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+return function(targetInstance, data, ctx, targetPath)
+	if not targetInstance or not targetInstance:IsA("ModuleScript") then
+		return { status = "error", error = "Target harus berupa ModuleScript: " .. tostring(targetPath) }
+	end
+
+	local payload = {}
+	pcall(function()
+		if data and data ~= "" then
+			payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
+		end
+	end)
+
+	local fnName = payload.function_name
+	local callArgs = type(payload.args) == "table" and payload.args or {}
+	local rollbackChanges = payload.rollback ~= false
+
+	local recId = nil
+	if rollbackChanges and not (ctx and ctx.activeTransaction) then
+		local okRec, rid = pcall(function()
+			return ChangeHistoryService:TryBeginRecording("NV_ModuleTest", "NVStudio Isolated Module Test")
+		end)
+		if okRec then recId = rid end
+	end
+
+	local clone = targetInstance:Clone()
+	clone.Name = "_NVTest_" .. targetInstance.Name .. "_" .. HttpService:GenerateGUID(false):sub(1, 6)
+	clone.Parent = targetInstance.Parent or ReplicatedStorage
+
+	local logs = {}
+	local finished = false
+	local resultVal = nil
+	local runErr = nil
+
+	local conn = LogService.MessageOut:Connect(function(msg)
+		table.insert(logs, msg)
+	end)
+
+	local thread = task.spawn(function()
+		local okReq, mod = pcall(require, clone)
+		if not okReq then
+			runErr = "Require error: " .. tostring(mod)
+			finished = true
+			return
+		end
+
+		if fnName and tostring(fnName) ~= "" then
+			if type(mod) ~= "table" or type(mod[fnName]) ~= "function" then
+				runErr = "Fungsi '" .. tostring(fnName) .. "' tidak ditemukan pada module."
+				finished = true
+				return
+			end
+			local okCall, res = pcall(mod[fnName], table.unpack(callArgs))
+			if okCall then resultVal = res else runErr = "Runtime error: " .. tostring(res) end
+		elseif type(mod) == "function" then
+			local okCall, res = pcall(mod, table.unpack(callArgs))
+			if okCall then resultVal = res else runErr = "Runtime error: " .. tostring(res) end
+		else
+			-- Return daftar fungsi yang diekspor module sebagai smoke check
+			local exported = {}
+			if type(mod) == "table" then
+				for k, v in pairs(mod) do exported[tostring(k)] = typeof(v) end
+			end
+			resultVal = { loaded = true, exports = exported }
+		end
+		finished = true
+	end)
+
+	local waited = 0
+	while not finished and waited < 5 do
+		waited += task.wait()
+	end
+	pcall(function() conn:Disconnect() end)
+	if not finished then
+		pcall(function() task.cancel(thread) end)
+		runErr = "Timeout 5 detik terlampaui saat menjalankan module test."
+	end
+	pcall(function() clone:Destroy() end)
+
+	if recId then
+		pcall(function()
+			ChangeHistoryService:FinishRecording(recId, Enum.FinishRecordingOperation.Cancel)
+		end)
+	end
+
+	if runErr then
+		return { status = "error", error = runErr }
+	end
+
+	return {
+		status = "success",
+		result = {
+			module = targetInstance:GetFullName(),
+			functionName = fnName,
+			rolledBack = recId ~= nil,
+			output = resultVal,
+			logs = logs,
+		},
+	}
 end
 ]]></ProtectedString>
 			</Properties>
@@ -8014,6 +10685,12 @@ local Dispatcher = require(script.Parent:WaitForChild("nv_anim_dispatcher"))
 local Serializer = require(script.Parent:WaitForChild("nv_vfx_serializer"))
 local Composer = require(script.Parent:WaitForChild("nv_vfx_composer"))
 local LintVfx = require(script.Parent:WaitForChild("lint_vfx"))
+local CurveBuilder = require(script.Parent:WaitForChild("nv_curve_builder"))
+local SpringDynamics = require(script.Parent:WaitForChild("nv_spring_dynamics"))
+local FABRIK = require(script.Parent:WaitForChild("nv_fabrik_ik"))
+local BlendAnim = require(script.Parent:WaitForChild("blend_animations"))
+local ComposeSeq = require(script.Parent:WaitForChild("compose_vfx_sequence"))
+local InspectAnim = require(script.Parent:WaitForChild("inspect_animation"))
 
 -- Bangun rig R15 sintetis minimal untuk pengujian tanpa bergantung isi Workspace
 local function makeTempR15Rig(parent)
@@ -8218,6 +10895,87 @@ return function(targetInstance, data, ctx, targetPath)
 				assert(lint.status == "success" and #lint.result.issues == 0,
 					"Archetype " .. arch .. " memiliki lint issues: " .. table.concat(lint.result.issues or {}, "; "))
 			end
+		end)
+
+		-- Test 7 (v4): CurveAnimation + FACS FaceControls round-trip
+		runTest("v4_curve_animation_and_facs", function()
+			local rig = makeTempR15Rig(tempFolder)
+			local info = Kinematics.inspectRig(rig)
+			local res = Dispatcher.createAnimation(rig, "heavy_slash", {
+				clipName = "CurveSlash",
+				format = "CurveAnimation",
+				expression = "battle_shout",
+			})
+			assert(res.status == "success" and res.result.format == "CurveAnimation", "CurveAnimation gagal dibuat")
+			local curveAnim = rig.AnimSaves:FindFirstChild("CurveSlash")
+			assert(curveAnim and curveAnim:IsA("CurveAnimation"), "Instance bukan CurveAnimation")
+			assert(curveAnim:FindFirstChild("FaceControls", true) ~= nil, "FaceControls FACS hilang")
+			local dur = CurveBuilder.getCurveMetadata(curveAnim)
+			assert(dur > 0.5, "Durasi CurveAnimation terlalu kecil")
+			local sampled, facs = CurveBuilder.sampleCurveAtTime(info, curveAnim, dur * 0.4)
+			assert(sampled["RightShoulder"] ~= nil, "Sampling RightShoulder gagal")
+			assert(facs["JawDrop"] and facs["JawDrop"] > 0.1, "Sampling FACS JawDrop gagal")
+			-- Regresi Bug #1: inspect_animation wajib membaca CurveAnimation (>0 keyframe)
+			local insp = InspectAnim(rig, { clip = "CurveSlash" }, ctx, rig:GetFullName())
+			assert(insp.status == "success" and insp.result.keyframeCount > 0 and insp.result.format == "CurveAnimation",
+				"inspect_animation gagal membaca CurveAnimation")
+		end)
+
+		-- Test 8 (v4): Spring-Damper physics baker konvergen (bebas NaN / ledakan)
+		runTest("v4_spring_dynamics_convergence", function()
+			local stepInput = {}
+			for i = 1, 60 do stepInput[i] = i < 10 and 0 or 1.0 end
+			local out = SpringDynamics.simulateChannel(stepInput, 1 / 30, 3.0, 0.6, 0.5)
+			assert(#out == 60, "Jumlah sampel tidak cocok")
+			for i = 1, 60 do
+				assert(out[i] == out[i] and math.abs(out[i]) < 5, "Spring tidak stabil pada sampel " .. i)
+			end
+			assert(math.abs(out[60] - 1.0) < 0.08, "Spring tidak konvergen ke target 1.0: " .. tostring(out[60]))
+		end)
+
+		-- Test 9 (v4): Multi-Bone FABRIK IK (Waist -> RightShoulder -> RightElbow)
+		runTest("v4_fabrik_multibone_ik", function()
+			local rig = makeTempR15Rig(tempFolder)
+			local info = Kinematics.inspectRig(rig)
+			local goalWorld = info.rootPart.CFrame:PointToWorldSpace(Vector3.new(1.4, 0.4, -1.3))
+			local solved, fInfo = FABRIK.solveChainDelta(info, {}, { "Waist", "RightShoulder", "RightElbow" }, goalWorld, { limits_mode = "clamp" })
+			assert(solved and solved["RightShoulder"] and solved["RightElbow"], "FABRIK gagal menghasilkan delta")
+			assert(fInfo.residualStuds < 0.4, "Residual FABRIK terlalu besar: " .. tostring(fInfo.residualStuds))
+		end)
+
+		-- Test 10 (v4): Body-Mask Blending (run_cycle + melee_slash -> run_slash)
+		runTest("v4_body_mask_blending", function()
+			local rig = makeTempR15Rig(tempFolder)
+			assert(Dispatcher.createAnimation(rig, "run_cycle", { clipName = "BaseRun" }).status == "success")
+			assert(Dispatcher.createAnimation(rig, "melee_slash", { clipName = "OverSlash" }).status == "success")
+			local blendRes = BlendAnim(rig, {
+				base_clip = "BaseRun",
+				overlay_clip = "OverSlash",
+				mask = "upper_body",
+				output_clip = "RunSlash",
+			}, ctx, rig:GetFullName())
+			assert(blendRes.status == "success", "blend_animations gagal: " .. tostring(blendRes.error))
+			assert(rig.AnimSaves:FindFirstChild("RunSlash") ~= nil, "Clip RunSlash tidak tersimpan")
+		end)
+
+		-- Test 11 (v4): Multi-Stage VFX Choreography Sequence + Mesh Layers + Lint
+		runTest("v4_vfx_sequence_and_mesh_layers", function()
+			local seqRes = ComposeSeq(tempFolder, {
+				name = "TestDomainSlash",
+				element = "lightning",
+				stages = {
+					{ t = 0.0, archetype = "charge_up", duration = 0.3 },
+					{ t = 0.3, archetype = "slash", duration = 0.4, mesh_layer = "crescent_arc", flash_bloom = 1.6 },
+					{ t = 0.4, archetype = "shockwave_ring", duration = 0.5, mesh_layer = "ground_crater", offset = { 10, 5, 0 } },
+				},
+			}, ctx, tempFolder:GetFullName())
+			assert(seqRes.status == "success", "compose_vfx_sequence gagal: " .. tostring(seqRes.error))
+			assert(seqRes.result.stageCount == 3, "Stage count harus 3")
+			assert(seqRes.result.lint and #seqRes.result.lint.issues == 0, "VFX sequence punya lint issues")
+			-- Regresi Bug #2: part mesh_layer harus berada di dekat offset (10, 5, 0), bukan tertinggal di (0,0,0)
+			local rock = tempFolder:FindFirstChild("CraterRock_1", true)
+			assert(rock and rock:IsA("BasePart") and (rock.Position - Vector3.new(10, 5, 0)).Magnitude < 6,
+				"MeshLayer CraterRock_1 tertinggal di origin dan tidak mengikuti offset stage!")
 		end)
 	end)
 
@@ -8593,13 +11351,13 @@ return function(targetInstance, data, ctx, targetPath)
 		local keyframes = nil
 		local seq = Dispatcher.findClip(rigInfo, clipName)
 		if seq and (clipName or not action) then
-			keyframes = Dispatcher.readKeyframeSequence(rigInfo, seq)
+			keyframes = Dispatcher.readClip(rigInfo, seq)
 			sourceLabel = "clip:" .. seq.Name
 		elseif action then
 			keyframes = Recipes.generate(action, rigInfo, payload.parameters)
 			sourceLabel = "recipe:" .. tostring(action)
 		elseif seq then
-			keyframes = Dispatcher.readKeyframeSequence(rigInfo, seq)
+			keyframes = Dispatcher.readClip(rigInfo, seq)
 			sourceLabel = "clip:" .. seq.Name
 		end
 
@@ -9267,6 +12025,7 @@ end
 local HttpService = game:GetService("HttpService")
 local Kinematics = require(script.Parent:WaitForChild("nv_kinematics"))
 local FK = require(script.Parent:WaitForChild("nv_fk"))
+local FABRIK = require(script.Parent:WaitForChild("nv_fabrik_ik"))
 local JointLimits = require(script.Parent:WaitForChild("nv_joint_limits"))
 local Dispatcher = require(script.Parent:WaitForChild("nv_anim_dispatcher"))
 
@@ -9306,26 +12065,54 @@ return function(targetInstance, data, ctx, targetPath)
 		curTransforms[mName] = m.Transform
 	end
 
-	local solved, info = FK.solveLimbDelta(rigInfo, curTransforms, limb, goalPos, polePos, tonumber(payload.soft_percent))
+	local solver = string.lower(tostring(payload.solver or "analytical"))
+	local solved, info
+	if solver == "fabrik" or type(payload.chain) == "table" or payload.tip_offset_local then
+		local motorChain
+		if type(payload.chain) == "table" and #payload.chain > 0 then
+			motorChain = payload.chain
+		else
+			motorChain = FABRIK.CHAINS_R15[tostring(payload.chain or limb)] or FABRIK.CHAINS_R15[limb] or { "RightShoulder", "RightElbow" }
+		end
+		local tipOffset = nil
+		if type(payload.tip_offset_local) == "table" and #payload.tip_offset_local >= 3 then
+			tipOffset = Vector3.new(payload.tip_offset_local[1], payload.tip_offset_local[2], payload.tip_offset_local[3])
+		end
+		solved, info = FABRIK.solveChainDelta(rigInfo, curTransforms, motorChain, goalPos, {
+			tip_offset_local = tipOffset,
+			limits_mode = payload.limits_mode or "clamp",
+			iterations = payload.iterations,
+		})
+	else
+		solved, info = FK.solveLimbDelta(rigInfo, curTransforms, limb, goalPos, polePos, tonumber(payload.soft_percent))
+	end
 	if not solved then
-		return { status = "error", error = "Gagal menyelesaikan IK untuk " .. limb .. ": " .. tostring(info) }
+		return { status = "error", error = "Gagal menyelesaikan IK (" .. solver .. ") untuk " .. limb .. ": " .. tostring(info) }
 	end
 
+	local usedFabrik = (solver == "fabrik" or type(payload.chain) == "table" or payload.tip_offset_local ~= nil)
 	local limitsMode = tostring(payload.limits_mode or "clamp")
 	local violations = {}
 	local solvedMotors = {}
+	if usedFabrik and info and type(info.romViolations) == "table" then
+		for _, v in ipairs(info.romViolations) do table.insert(violations, v) end
+	end
 	for mName, cf in pairs(solved) do
-		local clamped, vs = JointLimits.enforce(mName, cf, rigInfo.rigType, limitsMode, 0)
-		solved[mName] = clamped
-		for _, v in ipairs(vs) do table.insert(violations, v) end
-		local rx, ry, rz = clamped:ToEulerAnglesXYZ()
+		local finalCF = cf
+		if not usedFabrik then
+			local vs
+			finalCF, vs = JointLimits.enforce(mName, cf, rigInfo.rigType, limitsMode, 0)
+			solved[mName] = finalCF
+			for _, v in ipairs(vs) do table.insert(violations, v) end
+		end
+		local rx, ry, rz = finalCF:ToEulerAnglesXYZ()
 		solvedMotors[mName] = {
 			anglesDeg = {
 				math.floor(math.deg(rx) * 10 + 0.5) / 10,
 				math.floor(math.deg(ry) * 10 + 0.5) / 10,
 				math.floor(math.deg(rz) * 10 + 0.5) / 10,
 			},
-			transform = { t = "CFrame", v = { clamped:GetComponents() } },
+			transform = { t = "CFrame", v = { finalCF:GetComponents() } },
 		}
 	end
 
@@ -9352,6 +12139,279 @@ return function(targetInstance, data, ctx, targetPath)
 			solvedMotors = solvedMotors,
 		},
 	}
+end
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX_spatial_query">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">spatial_query</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- Skill Module: spatial_query (v4)
+-- Orientasi spasial 3D di Roblox Studio:
+--   - raycast     : tembak ray dari origin ke direction, kembalikan hit part/pos/normal/distance
+--   - bounds_check: cek bounding box target, jarak ke lantai, & objek yang bertabrakan
+--   - ground_snap : geser Model/BasePart tepat menapak permukaan di bawahnya
+-- ══════════════════════════════════════════════════════════════════════
+
+local HttpService = game:GetService("HttpService")
+local ChangeHistoryService = game:GetService("ChangeHistoryService")
+
+local function r3(n) return math.floor(n * 1000 + 0.5) / 1000 end
+local function vecArr(v) return { r3(v.X), r3(v.Y), r3(v.Z) } end
+
+local function getBounds(inst)
+	if inst:IsA("Model") then
+		return inst:GetBoundingBox()
+	elseif inst:IsA("BasePart") then
+		return inst.CFrame, inst.Size
+	end
+	return nil, nil
+end
+
+return function(targetInstance, data, ctx, targetPath)
+	local payload = {}
+	pcall(function()
+		if data and data ~= "" then
+			payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
+		end
+	end)
+
+	local action = string.lower(tostring(payload.action or "bounds_check"))
+
+	if action == "raycast" then
+		local o = payload.origin
+		local d = payload.direction
+		if type(o) ~= "table" or #o < 3 or type(d) ~= "table" or #d < 3 then
+			return { status = "error", error = "Action 'raycast' memerlukan 'origin' [X,Y,Z] dan 'direction' [dX,dY,dZ]." }
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local filter = {}
+		if targetInstance and targetInstance ~= game and payload.ignore_target ~= false then
+			table.insert(filter, targetInstance)
+		end
+		params.FilterDescendantsInstances = filter
+
+		local origin = Vector3.new(tonumber(o[1]) or 0, tonumber(o[2]) or 0, tonumber(o[3]) or 0)
+		local dir = Vector3.new(tonumber(d[1]) or 0, tonumber(d[2]) or -100, tonumber(d[3]) or 0)
+		local hit = workspace:Raycast(origin, dir, params)
+		if not hit then
+			return { status = "success", result = { hit = false, origin = vecArr(origin), direction = vecArr(dir) } }
+		end
+		return {
+			status = "success",
+			result = {
+				hit = true,
+				instance = hit.Instance:GetFullName(),
+				className = hit.Instance.ClassName,
+				material = hit.Material.Name,
+				position = vecArr(hit.Position),
+				normal = vecArr(hit.Normal),
+				distance = r3(hit.Distance),
+			},
+		}
+	end
+
+	if not targetInstance or targetInstance == game then
+		return { status = "error", error = "Target Model/BasePart wajib diisi untuk action '" .. action .. "'." }
+	end
+
+	local cf, size = getBounds(targetInstance)
+	if not cf or not size then
+		return { status = "error", error = "Target bukan Model atau BasePart: " .. targetInstance:GetFullName() }
+	end
+
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.FilterDescendantsInstances = { targetInstance }
+
+	local bottomY = cf.Position.Y - size.Y * 0.5
+	local rayOrigin = Vector3.new(cf.Position.X, cf.Position.Y, cf.Position.Z)
+	local groundHit = workspace:Raycast(rayOrigin, Vector3.new(0, -(size.Y * 0.5 + 200), 0), rayParams)
+	local gapToGround = groundHit and r3(bottomY - groundHit.Position.Y) or nil
+
+	if action == "ground_snap" then
+		if not groundHit then
+			return { status = "error", error = "Tidak ditemukan permukaan/lantai di bawah '" .. targetInstance:GetFullName() .. "' dalam jarak 200 stud." }
+		end
+		local yOffset = tonumber(payload.y_offset) or 0
+		local deltaY = (groundHit.Position.Y + yOffset) - bottomY
+		local recId = nil
+		if ctx and ctx.activeTransaction then
+			table.insert(ctx.activeTransaction.commands, "spatial_query:ground_snap")
+		else
+			local okRec, rid = pcall(function()
+				return ChangeHistoryService:TryBeginRecording("NV_ground_snap", "NVStudio AI: ground_snap")
+			end)
+			if okRec then recId = rid end
+		end
+		if targetInstance:IsA("Model") then
+			targetInstance:PivotTo(targetInstance:GetPivot() + Vector3.new(0, deltaY, 0))
+		else
+			targetInstance.CFrame = targetInstance.CFrame + Vector3.new(0, deltaY, 0)
+		end
+		if recId then
+			pcall(function() ChangeHistoryService:FinishRecording(recId, Enum.FinishRecordingOperation.Commit) end)
+			if ctx then ctx.lastWaypoint = "NV_ground_snap" end
+		end
+		return {
+			status = "success",
+			result = {
+				target = targetInstance:GetFullName(),
+				groundInstance = groundHit.Instance:GetFullName(),
+				groundY = r3(groundHit.Position.Y),
+				shiftedY = r3(deltaY),
+				message = string.format("'%s' disejajarkan ke '%s' (geser Y = %.3f stud).",
+					targetInstance.Name, groundHit.Instance.Name, deltaY),
+			},
+		}
+	end
+
+	-- bounds_check
+	local ovParams = OverlapParams.new()
+	ovParams.FilterType = Enum.RaycastFilterType.Exclude
+	ovParams.FilterDescendantsInstances = { targetInstance }
+	local overlapping = {}
+	local okOv, hits = pcall(function()
+		return workspace:GetPartBoundsInBox(cf, size * 0.98, ovParams)
+	end)
+	if okOv and hits then
+		for i = 1, math.min(20, #hits) do
+			table.insert(overlapping, { path = hits[i]:GetFullName(), className = hits[i].ClassName })
+		end
+	end
+
+	return {
+		status = "success",
+		result = {
+			target = targetInstance:GetFullName(),
+			center = vecArr(cf.Position),
+			size = vecArr(size),
+			bottomY = r3(bottomY),
+			topY = r3(cf.Position.Y + size.Y * 0.5),
+			ground = groundHit and {
+				instance = groundHit.Instance:GetFullName(),
+				groundY = r3(groundHit.Position.Y),
+				gapStuds = gapToGround,
+				status = math.abs(gapToGround) <= 0.05 and "grounded" or (gapToGround > 0 and "floating" or "penetrating"),
+			} or nil,
+			overlappingCount = #overlapping,
+			overlapping = overlapping,
+		},
+	}
+end
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX_transaction_manager">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">transaction_manager</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+				<ProtectedString name="Source"><![CDATA[-- ══════════════════════════════════════════════════════════════════════
+-- Skill Module: transaction_manager (v4)
+-- Membungkus beberapa pemanggilan tool mutasi ke dalam SATU waypoint
+-- ChangeHistoryService (1× Ctrl+Z = batalkan seluruh fitur, atau rollback atomik).
+-- ══════════════════════════════════════════════════════════════════════
+
+local HttpService = game:GetService("HttpService")
+local ChangeHistoryService = game:GetService("ChangeHistoryService")
+
+return function(targetInstance, data, ctx, targetPath)
+	local payload = {}
+	pcall(function()
+		if data and data ~= "" then
+			payload = type(data) == "table" and data or HttpService:JSONDecode(tostring(data))
+		end
+	end)
+
+	local action = string.lower(tostring(payload.action or "status"))
+
+	if action == "begin" then
+		if ctx.activeTransaction then
+			return {
+				status = "error",
+				error = "Transaksi '" .. tostring(ctx.activeTransaction.name) .. "' masih aktif. Panggil end_transaction terlebih dahulu.",
+			}
+		end
+		local txName = tostring(payload.name or "NV_Transaction")
+		local display = tostring(payload.display_name or ("NVStudio AI: " .. txName))
+		local ok, recId = pcall(function()
+			return ChangeHistoryService:TryBeginRecording(txName, display)
+		end)
+		if not ok or not recId then
+			return { status = "error", error = "Gagal memulai recording ChangeHistoryService (mungkin sedang Play atau recording lain aktif)." }
+		end
+		ctx.activeTransaction = {
+			name = txName,
+			display = display,
+			recordingId = recId,
+			commands = {},
+			startedAt = os.clock(),
+		}
+		return {
+			status = "success",
+			result = {
+				active = true,
+				name = txName,
+				recordingId = recId,
+				message = string.format("Transaksi '%s' dimulai. Semua mutasi berikutnya digabung ke 1 waypoint Undo hingga end_transaction.", txName),
+			},
+		}
+	elseif action == "commit" or action == "cancel" then
+		local tx = ctx.activeTransaction
+		if not tx then
+			return { status = "error", error = "Tidak ada transaksi aktif untuk di-" .. action .. "." }
+		end
+		local op = (action == "commit")
+			and Enum.FinishRecordingOperation.Commit
+			or Enum.FinishRecordingOperation.Cancel
+		local ok, err = pcall(function()
+			ChangeHistoryService:FinishRecording(tx.recordingId, op)
+		end)
+		ctx.activeTransaction = nil
+		if not ok then
+			return { status = "error", error = "Gagal menyelesaikan transaksi: " .. tostring(err) }
+		end
+		if action == "commit" then
+			ctx.lastWaypoint = tx.name
+		end
+		return {
+			status = "success",
+			result = {
+				action = action,
+				name = tx.name,
+				bundledCommands = tx.commands,
+				commandCount = #tx.commands,
+				message = string.format("Transaksi '%s' selesai (%s, %d perintah digabung).", tx.name, action, #tx.commands),
+			},
+		}
+	else
+		return {
+			status = "success",
+			result = {
+				active = ctx.activeTransaction ~= nil,
+				transaction = ctx.activeTransaction and {
+					name = ctx.activeTransaction.name,
+					commandCount = #ctx.activeTransaction.commands,
+					commands = ctx.activeTransaction.commands,
+				} or nil,
+			},
+		}
+	end
 end
 ]]></ProtectedString>
 			</Properties>

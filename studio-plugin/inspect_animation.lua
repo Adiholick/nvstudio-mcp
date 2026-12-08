@@ -25,7 +25,7 @@ return function(targetInstance, data, ctx, targetPath)
 
 	local seq = nil
 	local rigInfo = nil
-	if targetInstance:IsA("KeyframeSequence") then
+	if targetInstance:IsA("KeyframeSequence") or targetInstance:IsA("CurveAnimation") then
 		seq = targetInstance
 		rigInfo = Dispatcher.getRigInfo(targetInstance.Parent and targetInstance.Parent.Parent)
 	else
@@ -42,7 +42,7 @@ return function(targetInstance, data, ctx, targetPath)
 		return { status = "error", error = "KeyframeSequence tidak ditemukan di AnimSaves rig '" .. rigInfo.model.Name .. "'." }
 	end
 
-	local kfs = Dispatcher.readKeyframeSequence(rigInfo, seq)
+	local kfs = Dispatcher.readClip(rigInfo, seq)
 	local romViolations = Layers.enforceLimits(rigInfo, kfs, "warn")
 	local quality = Layers.analyzeQuality(rigInfo, kfs, romViolations, false)
 
@@ -72,6 +72,7 @@ return function(targetInstance, data, ctx, targetPath)
 		status = "success",
 		result = {
 			clipName = seq.Name,
+			format = seq.ClassName,
 			path = seq:GetFullName(),
 			rigType = rigInfo.rigType,
 			loop = seq.Loop,

@@ -1535,6 +1535,10 @@
 <script src="/socket.io/socket.io.js"></script>
 <script>
     const socket = io();
+    function getCsrfToken() {
+        const meta = document.querySelector('meta[name="nv-csrf"]');
+        return meta ? meta.getAttribute('content') || '' : '';
+    }
     let allLogs = [];
     let activeFilter = 'all';
     let autoScroll = true;
@@ -1748,11 +1752,11 @@
             const elapsed = s.lastSeen ? Math.max(0, Math.round((now - s.lastSeen) / 1000)) + 'd lalu' : 'Baru saja';
 
             tr.innerHTML = `
-                <td title="${s.studioId || ''}"><code>${sidShort}</code></td>
-                <td><strong>${placeText}</strong></td>
+                <td title="${escapeHtml(s.studioId || '')}"><code>${escapeHtml(sidShort)}</code></td>
+                <td><strong>${escapeHtml(placeText)}</strong></td>
                 <td>${transportBadge}</td>
                 <td>${statusBadge}</td>
-                <td style="color:var(--text-dim); font-size:12px;">${elapsed}</td>
+                <td style="color:var(--text-dim); font-size:12px;">${escapeHtml(elapsed)}</td>
             `;
             tbody.appendChild(tr);
         });
@@ -1964,8 +1968,7 @@
     };
 
     window.openApplyModal = function(id) {
-        const decodedId = decodeURIComponent(id);
-        const item = currentVfxItems.find(i => i.id === decodedId);
+        const item = currentVfxItems.find(i => i.id === id);
         if (!item) return;
         document.getElementById('apply-vfx-id').value = item.id;
         document.getElementById('apply-vfx-title').textContent = item.name;
@@ -1973,8 +1976,7 @@
     };
 
     window.openJsonModal = function(id) {
-        const decodedId = decodeURIComponent(id);
-        const item = currentVfxItems.find(i => i.id === decodedId);
+        const item = currentVfxItems.find(i => i.id === id);
         if (!item) return;
         document.getElementById('json-modal-title').textContent = 'Pure Data: ' + item.name;
         document.getElementById('json-modal-content').textContent = JSON.stringify(item.data, null, 2);
@@ -1982,12 +1984,14 @@
     };
 
     window.deleteVfxItem = async function(id) {
-        const decodedId = decodeURIComponent(id);
-        const item = currentVfxItems.find(i => i.id === decodedId);
-        const name = item ? item.name : decodedId;
+        const item = currentVfxItems.find(i => i.id === id);
+        const name = item ? item.name : id;
         if (!confirm(`Apakah Anda yakin ingin menghapus VFX "${name}" dari database?`)) return;
         try {
-            const res = await fetch('/api/vfx/' + encodeURIComponent(decodedId), { method: 'DELETE' });
+            const res = await fetch('/api/vfx/' + encodeURIComponent(id), {
+                method: 'DELETE',
+                headers: { 'X-NVStudio-CSRF': getCsrfToken() }
+            });
             if (res.ok) {
                 loadVfxDatabase();
             } else {
@@ -2091,10 +2095,10 @@
         const filterQuery = (vfxSearchInput ? vfxSearchInput.value.toLowerCase().trim() : '');
         const items = filterQuery
             ? currentVfxItems.filter(i => 
-                i.name.toLowerCase().includes(filterQuery) || 
-                i.category.toLowerCase().includes(filterQuery) || 
+                (i.name || '').toLowerCase().includes(filterQuery) || 
+                (i.category || '').toLowerCase().includes(filterQuery) || 
                 (i.description && i.description.toLowerCase().includes(filterQuery)) ||
-                (i.tags && i.tags.some(t => t.toLowerCase().includes(filterQuery))))
+                (i.tags && i.tags.some(t => String(t).toLowerCase().includes(filterQuery))))
             : currentVfxItems;
 
         vfxCardsGrid.innerHTML = items.map(item => {
@@ -2108,6 +2112,7 @@
             if (compPills.length === 0) compPills.push(`${item.nodeCount || 1} Nodes`);
 
             const tagChips = (item.tags || []).slice(0, 4).map(t => `<span class="vfx-tag-chip">#${escapeHtml(t)}</span>`).join('');
+            const safeIdAttr = escapeHtml(item.id);
 
             return `
                 <div class="vfx-card">
@@ -2128,20 +2133,34 @@
                     ${tagChips ? `<div class="vfx-card-tags">${tagChips}</div>` : ''}
 
                     <div class="vfx-card-footer">
-                        <button class="vfx-btn-apply" onclick="openApplyModal('${encodeURIComponent(item.id)}')">
+                        <button class="vfx-btn-apply" data-vfx-action="apply" data-vfx-id="${safeIdAttr}">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                             Apply ke Studio
                         </button>
-                        <button class="vfx-btn-json" title="Inspeksi Data JSON" onclick="openJsonModal('${encodeURIComponent(item.id)}')">
+                        <button class="vfx-btn-json" title="Inspeksi Data JSON" data-vfx-action="json" data-vfx-id="${safeIdAttr}">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
                         </button>
-                        <button class="vfx-btn-del" title="Hapus dari Database" onclick="deleteVfxItem('${encodeURIComponent(item.id)}')">
+                        <button class="vfx-btn-del" title="Hapus dari Database" data-vfx-action="delete" data-vfx-id="${safeIdAttr}">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                         </button>
                     </div>
                 </div>
             `;
         }).join('');
+    }
+
+    // Event delegation aman untuk tombol kartu VFX (anti XSS inline onclick)
+    if (vfxCardsGrid) {
+        vfxCardsGrid.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-vfx-action]');
+            if (!btn) return;
+            const action = btn.dataset.vfxAction;
+            const id = btn.dataset.vfxId;
+            if (!id) return;
+            if (action === 'apply') openApplyModal(id);
+            else if (action === 'json') openJsonModal(id);
+            else if (action === 'delete') deleteVfxItem(id);
+        });
     }
 
     // Search debounce
@@ -2188,7 +2207,7 @@
             try {
                 const res = await fetch('/api/vfx/scan', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', 'X-NVStudio-CSRF': getCsrfToken() },
                     body: JSON.stringify({ target, name, category, tags })
                 });
                 const data = await res.json();
@@ -2228,7 +2247,7 @@
             try {
                 const res = await fetch('/api/vfx/apply', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', 'X-NVStudio-CSRF': getCsrfToken() },
                     body: JSON.stringify({ id, target, scale, enabled })
                 });
                 const data = await res.json();

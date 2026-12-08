@@ -35,13 +35,13 @@ return function(targetInstance, data, ctx, targetPath)
 		local keyframes = nil
 		local seq = Dispatcher.findClip(rigInfo, clipName)
 		if seq and (clipName or not action) then
-			keyframes = Dispatcher.readKeyframeSequence(rigInfo, seq)
+			keyframes = Dispatcher.readClip(rigInfo, seq)
 			sourceLabel = "clip:" .. seq.Name
 		elseif action then
 			keyframes = Recipes.generate(action, rigInfo, payload.parameters)
 			sourceLabel = "recipe:" .. tostring(action)
 		elseif seq then
-			keyframes = Dispatcher.readKeyframeSequence(rigInfo, seq)
+			keyframes = Dispatcher.readClip(rigInfo, seq)
 			sourceLabel = "clip:" .. seq.Name
 		end
 

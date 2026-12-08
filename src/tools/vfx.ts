@@ -183,14 +183,18 @@ export const vfxTools: ToolModule[] = [
   {
     definition: {
       name: "compose_vfx",
-      description: "Rakit efek visual baru sebagai Instance Roblox konkret (patuh Rule 11) dari 10 archetype 5-layer + palet warna + tekstur terverifikasi + Attribute EmitCount/EmitDelay, lengkap dengan hasil lint performa otomatis.",
+      description: "Rakit efek visual baru sebagai Instance Roblox konkret (patuh Rule 11) dari 10 archetype 5-layer + elemental/color harmony + optional Animated Mesh Layer (shockwave_dome/ring, crescent_arc, ground_crater, pillar_beam) + flipbook + Attribute EmitCount/EmitDelay + lint performa otomatis.",
       inputSchema: {
         type: "object",
         properties: {
           archetype: { type: "string", enum: [...VFX_ARCHETYPES], description: "Jenis pola VFX yang dirakit." },
           name: { type: "string", description: "Nama template VFX yang dibuat (contoh: 'AzureCrescent')." },
           target: { type: "string", description: "Path parent opsional di Studio (default otomatis: ReplicatedStorage.VFX.<Category>)." },
+          element: { type: "string", enum: ["fire", "ice", "lightning", "void", "holy", "poison", "wind", "blood", "cosmic"], description: "Tema elemen otomatis (3-stop color harmony)." },
+          harmony: { type: "string", enum: ["complementary", "triadic", "analogous"], description: "Aturan harmoni warna otomatis dari palette.primary." },
           palette: { type: "object", description: "Palet warna { primary: [R,G,B], secondary?: [R,G,B], accent?: [R,G,B] } (0..1 atau 0..255)." },
+          mesh_layer: { type: "string", enum: ["shockwave_dome", "shockwave_ring", "crescent_arc", "ground_crater", "pillar_beam"], description: "Layer geometri 3D konkret tambahan dengan Attribute tween." },
+          flipbook: { type: "object", description: "Opsi flipbook partikel: { layout: 'Grid2x2'|'Grid4x4'|'Grid8x8', mode: 'Loop'|'OneShot'|'PingPong', framerate: number, start_random?: boolean }." },
           scale: { type: "number", minimum: 0.1, maximum: 20, description: "Faktor skala efek (default: 1.0)." },
           intensity: { type: "number", minimum: 0.1, maximum: 10, description: "Faktor intensitas partikel/cahaya (default: 1.0)." },
           duration: { type: "number", minimum: 0.05, maximum: 20, description: "Durasi utama efek dalam detik." },
@@ -287,5 +291,79 @@ export const vfxTools: ToolModule[] = [
     },
     handler: async (args, ctx) =>
       ctx.dispatch("bind_vfx_to_animation", String(args.target), JSON.stringify(args), { placeId: args.placeId, studioId: args.studioId }),
+  },
+  {
+    definition: {
+      name: "compose_vfx_sequence",
+      description: "Rakit koreografi VFX multi-tahap (Charge -> Anticipation -> Impact Mesh/Crater/Beam -> Aftermath) sebagai pohon Instance konkret di ReplicatedStorage.VFX.Sequences.<Name> (patuh Rule 11) lengkap dengan lint performa.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: "Nama urutan koreografi VFX (contoh: 'AzureDomainSlash')." },
+          target: { type: "string", description: "Path parent opsional (default: ReplicatedStorage.VFX.Sequences)." },
+          element: { type: "string", enum: ["fire", "ice", "lightning", "void", "holy", "poison", "wind", "blood", "cosmic"], description: "Tema elemen default untuk seluruh tahap." },
+          harmony: { type: "string", enum: ["complementary", "triadic", "analogous"] },
+          palette: { type: "object", description: "Palet warna default { primary, secondary?, accent? }." },
+          scale: { type: "number", minimum: 0.1, maximum: 20, description: "Pengali skala global." },
+          intensity: { type: "number", minimum: 0.1, maximum: 10, description: "Pengali intensitas global." },
+          stages: {
+            type: "array",
+            minItems: 1,
+            description: "Daftar tahap [{ t: number, archetype: string, duration?: number, scale?: number, intensity?: number, element?: string, mesh_layer?: string, flash_bloom?: number, offset?: [X,Y,Z] }].",
+          },
+          ...ROUTING_PROPS,
+        },
+        required: ["name", "stages"],
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch("compose_vfx_sequence", args.target || "", JSON.stringify(args), { placeId: args.placeId, studioId: args.studioId }),
+  },
+  {
+    definition: {
+      name: "play_vfx_sequence",
+      description: "Putar koreografi VFX multi-tahap secara real-time di Viewport Studio (memicu tiap stage sesuai NV_StageTime, tween mesh layer, flash Lighting.BloomEffect sementara, dan opsional sinkron dengan animasi karakter).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          target: { type: "string", description: "Path folder VFX Sequence di Studio." },
+          speed: { type: "number", minimum: 0.2, maximum: 4, description: "Kecepatan putar (default: 1.0)." },
+          sync_rig: { type: "string", description: "Path rig karakter opsional untuk diputar serentak bersama VFX." },
+          sync_clip: { type: "string", description: "Nama clip animasi pada sync_rig." },
+          focus_camera: { type: "boolean", description: "Arahkan kamera otomatis (default: true)." },
+          ...ROUTING_PROPS,
+        },
+        required: ["target"],
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch("play_vfx_sequence", String(args.target), JSON.stringify(args), { placeId: args.placeId, studioId: args.studioId }),
+  },
+  {
+    definition: {
+      name: "generate_vfx_variants",
+      description: "Buat 3 variasi VFX berdampingan di Workspace (Compact / Balanced / Cinematic, atau daftar elemen berbeda) lengkap dengan preview & framing kamera otomatis agar developer bisa membandingkan langsung.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          archetype: { type: "string", enum: [...VFX_ARCHETYPES], description: "Archetype VFX yang dibandingkan." },
+          name: { type: "string", description: "Nama grup variasi." },
+          target: { type: "string", description: "Parent penempatan (default: Workspace)." },
+          element: { type: "string", enum: ["fire", "ice", "lightning", "void", "holy", "poison", "wind", "blood", "cosmic"] },
+          elements: { type: "array", items: { type: "string" }, description: "Alternatif: bandingkan beberapa tema elemen (misal ['fire', 'ice', 'void'])." },
+          mesh_layer: { type: "string", enum: ["shockwave_dome", "shockwave_ring", "crescent_arc", "ground_crater", "pillar_beam"] },
+          origin: { type: "array", minItems: 3, maxItems: 3, items: { type: "number" }, description: "Titik tengah barisan variasi [X, Y, Z] (default: [0, 5, 0])." },
+          spacing: { type: "number", minimum: 3, maximum: 40, description: "Jarak antar variasi dalam stud (default: 10)." },
+          scale: { type: "number", minimum: 0.1, maximum: 10 },
+          intensity: { type: "number", minimum: 0.1, maximum: 10 },
+          focus_camera: { type: "boolean", description: "Arahkan kamera ke seluruh variasi (default: true)." },
+          preview: { type: "boolean", description: "Langsung picu preview saat dibuat (default: true)." },
+          ...ROUTING_PROPS,
+        },
+        required: ["archetype", "name"],
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch("generate_vfx_variants", args.target || "", JSON.stringify(args), { placeId: args.placeId, studioId: args.studioId }),
   },
 ];

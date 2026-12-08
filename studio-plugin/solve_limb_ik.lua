@@ -7,6 +7,7 @@
 local HttpService = game:GetService("HttpService")
 local Kinematics = require(script.Parent:WaitForChild("nv_kinematics"))
 local FK = require(script.Parent:WaitForChild("nv_fk"))
+local FABRIK = require(script.Parent:WaitForChild("nv_fabrik_ik"))
 local JointLimits = require(script.Parent:WaitForChild("nv_joint_limits"))
 local Dispatcher = require(script.Parent:WaitForChild("nv_anim_dispatcher"))
 
@@ -46,26 +47,54 @@ return function(targetInstance, data, ctx, targetPath)
 		curTransforms[mName] = m.Transform
 	end
 
-	local solved, info = FK.solveLimbDelta(rigInfo, curTransforms, limb, goalPos, polePos, tonumber(payload.soft_percent))
+	local solver = string.lower(tostring(payload.solver or "analytical"))
+	local solved, info
+	if solver == "fabrik" or type(payload.chain) == "table" or payload.tip_offset_local then
+		local motorChain
+		if type(payload.chain) == "table" and #payload.chain > 0 then
+			motorChain = payload.chain
+		else
+			motorChain = FABRIK.CHAINS_R15[tostring(payload.chain or limb)] or FABRIK.CHAINS_R15[limb] or { "RightShoulder", "RightElbow" }
+		end
+		local tipOffset = nil
+		if type(payload.tip_offset_local) == "table" and #payload.tip_offset_local >= 3 then
+			tipOffset = Vector3.new(payload.tip_offset_local[1], payload.tip_offset_local[2], payload.tip_offset_local[3])
+		end
+		solved, info = FABRIK.solveChainDelta(rigInfo, curTransforms, motorChain, goalPos, {
+			tip_offset_local = tipOffset,
+			limits_mode = payload.limits_mode or "clamp",
+			iterations = payload.iterations,
+		})
+	else
+		solved, info = FK.solveLimbDelta(rigInfo, curTransforms, limb, goalPos, polePos, tonumber(payload.soft_percent))
+	end
 	if not solved then
-		return { status = "error", error = "Gagal menyelesaikan IK untuk " .. limb .. ": " .. tostring(info) }
+		return { status = "error", error = "Gagal menyelesaikan IK (" .. solver .. ") untuk " .. limb .. ": " .. tostring(info) }
 	end
 
+	local usedFabrik = (solver == "fabrik" or type(payload.chain) == "table" or payload.tip_offset_local ~= nil)
 	local limitsMode = tostring(payload.limits_mode or "clamp")
 	local violations = {}
 	local solvedMotors = {}
+	if usedFabrik and info and type(info.romViolations) == "table" then
+		for _, v in ipairs(info.romViolations) do table.insert(violations, v) end
+	end
 	for mName, cf in pairs(solved) do
-		local clamped, vs = JointLimits.enforce(mName, cf, rigInfo.rigType, limitsMode, 0)
-		solved[mName] = clamped
-		for _, v in ipairs(vs) do table.insert(violations, v) end
-		local rx, ry, rz = clamped:ToEulerAnglesXYZ()
+		local finalCF = cf
+		if not usedFabrik then
+			local vs
+			finalCF, vs = JointLimits.enforce(mName, cf, rigInfo.rigType, limitsMode, 0)
+			solved[mName] = finalCF
+			for _, v in ipairs(vs) do table.insert(violations, v) end
+		end
+		local rx, ry, rz = finalCF:ToEulerAnglesXYZ()
 		solvedMotors[mName] = {
 			anglesDeg = {
 				math.floor(math.deg(rx) * 10 + 0.5) / 10,
 				math.floor(math.deg(ry) * 10 + 0.5) / 10,
 				math.floor(math.deg(rz) * 10 + 0.5) / 10,
 			},
-			transform = { t = "CFrame", v = { clamped:GetComponents() } },
+			transform = { t = "CFrame", v = { finalCF:GetComponents() } },
 		}
 	end
 

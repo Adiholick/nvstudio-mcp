@@ -1,5 +1,5 @@
 -- ══════════════════════════════════════════════════════════════════════
--- NVStudio MCP Plugin v3.0.0
+-- NVStudio MCP Plugin v4.0.0
 -- Arsitektur: Dual-Mode WebSocket Duplex (Port 3055/ws) + Fallback Long-Polling
 -- Plugin auto-connect saat dimuat via WebSocket native, dengan fallback otomatis
 -- ke HTTP stream jika WebSocket tidak tersedia di environment Roblox Studio ini.
@@ -9,13 +9,13 @@ local HttpService    = game:GetService("HttpService")
 local LogService     = game:GetService("LogService")
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 
--- URL Endpoints
-local BASE_URL       = "http://localhost:3055"
+-- URL Endpoints (loopback IPv4 langsung untuk menghindari delay IPv6 ::1 di Windows)
+local BASE_URL       = "http://127.0.0.1:3055"
 local STREAM_URL     = BASE_URL .. "/api/stream"      -- SSE long-poll (blocking GET)
 local RESPONSE_URL   = BASE_URL .. "/api/response"
 local PING_URL       = BASE_URL .. "/api/ping"
-local WS_URL         = "ws://localhost:3055/ws"
-local WS_URL_IP      = "ws://127.0.0.1:3055/ws"
+local WS_URL         = "ws://127.0.0.1:3055/ws"
+local WS_URL_IP      = "ws://localhost:3055/ws"
 
 -- ID unik per sesi Studio
 local STUDIO_ID      = HttpService:GenerateGUID(false)
@@ -36,6 +36,7 @@ local ctx = {
 	studioId      = STUDIO_ID,
 	getInstanceFromPath = nil, -- akan di-bind di bawah
 	lastWaypoint  = nil,       -- nama waypoint undo terakhir yang dibuat AI
+	activeTransaction = nil,   -- transaksi multi-tool aktif (v4)
 }
 
 -- Command yang memodifikasi DataModel dibungkus satu waypoint undo (Ctrl+Z per operasi AI)
@@ -46,6 +47,9 @@ local MUTATING_COMMANDS = {
 	rollback_script = true, scan_security = true, apply_vfx = true, animate_character = true,
 	edit_rig = true, solve_limb_ik = true, reset_rig_pose = true, edit_animation = true,
 	compose_vfx = true, tune_vfx = true, bind_vfx_to_animation = true,
+	-- v4 mutating commands (spatial_query mengelola recording sendiri khusus ground_snap)
+	convert_animation_format = true, blend_animations = true,
+	retarget_animation = true, compose_vfx_sequence = true, generate_vfx_variants = true,
 }
 local MAX_LOGS           = 50
 local isRunning          = false  -- apakah loop/koneksi aktif
@@ -305,13 +309,17 @@ local function processTask(taskData)
 		return { id = taskData.id, status = "error", error = "'" .. taskData.command .. "' adalah modul library internal, bukan command." }
 	end
 
-	-- Undo waypoint: satu operasi AI = satu langkah Ctrl+Z
+	-- Undo waypoint: satu operasi AI = satu langkah Ctrl+Z (kecuali sedang di dalam activeTransaction!)
 	local recordingId = nil
 	if MUTATING_COMMANDS[taskData.command] then
-		local okRec, rid = pcall(function()
-			return ChangeHistoryService:TryBeginRecording("NV_" .. taskData.command, "NVStudio AI: " .. taskData.command)
-		end)
-		if okRec then recordingId = rid end
+		if ctx.activeTransaction then
+			table.insert(ctx.activeTransaction.commands, taskData.command)
+		else
+			local okRec, rid = pcall(function()
+				return ChangeHistoryService:TryBeginRecording("NV_" .. taskData.command, "NVStudio AI: " .. taskData.command)
+			end)
+			if okRec then recordingId = rid end
+		end
 	end
 
 	local ok, result = pcall(function()

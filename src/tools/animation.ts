@@ -11,7 +11,7 @@ export const animationTools: ToolModule[] = [
   {
     definition: {
       name: "animate_character",
-      description: "Buat animasi karakter resmi (KeyframeSequence di AnimSaves) menggunakan NV-Animation Engine v3: Pose.CFrame berisi delta Motor6D.Transform (C0 rig tidak tercemar), penegakan batas sendi ROM, foot planting via FK+LimbIK, 17 resep aksi + custom semantik (pose, angles, ik_goal, look_at), KeyframeMarker vfx_events, dan laporan kualitas terukur.",
+      description: "Buat animasi karakter resmi (KeyframeSequence atau native CurveAnimation di AnimSaves) menggunakan NV-Animation Engine v4: delta Motor6D.Transform (C0 utuh), ROM clamp, foot planting, Spring-Damper secondary physics baking, ekspresi wajah FACS (FaceControls), 17 resep aksi + custom semantik (pose, angles, ik_goal, look_at), vfx_events, dan laporan kualitas.",
       inputSchema: {
         type: "object",
         properties: {
@@ -23,7 +23,7 @@ export const animationTools: ToolModule[] = [
           },
           parameters: {
             type: "object",
-            description: "Opsi kustomisasi: { duration, intensity, speed, weight ('light'|'normal'|'heavy'), easing ('CubicV2'|'Linear'|'Elastic'|'Bounce'|'Constant'), ease_direction ('In'|'Out'|'InOut'), loop, priority ('Idle'|'Movement'|'Action'|'Action2'|'Action3'|'Action4'), clipName, mirror, plant_feet, overlap, breathing, limits_mode ('clamp'|'warn'|'off'), vfx_events: [{ time, marker_name, value }], apply_preview }.",
+            description: "Opsi: { format ('KeyframeSequence'|'CurveAnimation'), duration, intensity, speed, weight ('light'|'normal'|'heavy'), easing, ease_direction, loop, priority, clipName, mirror, plant_feet, overlap, breathing, spring (true | { frequency, damping, response, joints }), expression ('auto'|'angry'|'battle_shout'|'focused'|'pain'|'shock'|'smirk'|'happy'|'blink'), limits_mode ('clamp'|'warn'|'off'), vfx_events: [{ time, marker_name, value }], apply_preview }.",
           },
           key_poses: {
             type: "array",
@@ -49,14 +49,18 @@ export const animationTools: ToolModule[] = [
   {
     definition: {
       name: "solve_limb_ik",
-      description: "Hitung dan terapkan rotasi delta Motor6D.Transform (2-link analytical LimbIK O(1)) menuju koordinat 3D secara non-destruktif tanpa mengubah C0 rig, lengkap dengan cek ROM dan jangkauan.",
+      description: "Hitung dan terapkan rotasi delta Motor6D.Transform (analytical 2-link O(1) atau multi-bone FABRIK untuk full-body reach / weapon-tip aiming) secara non-destruktif tanpa mengubah C0 rig.",
       inputSchema: {
         type: "object",
         properties: {
           target: { type: "string", description: "Path model karakter rig R6 atau R15 di Studio." },
-          limb: { type: "string", enum: ["LeftArm", "RightArm", "LeftLeg", "RightLeg"], description: "Anggota tubuh target." },
+          limb: { type: "string", enum: ["LeftArm", "RightArm", "LeftLeg", "RightLeg", "RightArmFull", "LeftArmFull"], description: "Anggota tubuh / preset rantai target." },
           goal: { type: "array", minItems: 3, maxItems: 3, items: { type: "number" }, description: "Koordinat sasaran 3D [X, Y, Z]." },
           pole: { type: "array", minItems: 3, maxItems: 3, items: { type: "number" }, description: "Arah tekukan siku/lutut [X, Y, Z] (opsional)." },
+          solver: { type: "string", enum: ["analytical", "fabrik"], description: "Algoritma solver: 'analytical' (2-link cepat) atau 'fabrik' (N-tulang full-body / weapon-tip)." },
+          chain: { type: "array", items: { type: "string" }, description: "Daftar nama Motor6D kustom untuk solver='fabrik' (contoh: ['Waist','RightShoulder','RightElbow','WeaponGrip'])." },
+          tip_offset_local: { type: "array", minItems: 3, maxItems: 3, items: { type: "number" }, description: "Offset ujung senjata/end-effector [X,Y,Z] lokal pada part terakhir rantai (weapon-tip aiming)." },
+          iterations: { type: "integer", minimum: 1, maximum: 50, description: "Jumlah iterasi FABRIK (default: 16)." },
           space: { type: "string", enum: ["world", "root"], description: "Ruang koordinat goal/pole (default: 'world')." },
           soft_percent: { type: "number", minimum: 50, maximum: 100, description: "Persentase SoftIK anti-snap (default: 97)." },
           limits_mode: { type: "string", enum: ["clamp", "warn", "off"], description: "Mode penegakan batas ROM (default: 'clamp')." },
@@ -74,6 +78,10 @@ export const animationTools: ToolModule[] = [
           limb: String(args.limb),
           goal: args.goal,
           pole: args.pole,
+          solver: args.solver,
+          chain: args.chain,
+          tip_offset_local: args.tip_offset_local,
+          iterations: args.iterations,
           space: args.space || "world",
           soft_percent: args.soft_percent,
           limits_mode: args.limits_mode || "clamp",
@@ -216,5 +224,93 @@ export const animationTools: ToolModule[] = [
         JSON.stringify({ clip: args.clip, time: args.time, normalized_time: args.normalized_time }),
         { placeId: args.placeId, studioId: args.studioId }
       ),
+  },
+  {
+    definition: {
+      name: "convert_animation_format",
+      description: "Konversi clip animasi dua arah di AnimSaves: KeyframeSequence <-> CurveAnimation (dengan tangent Cubic Catmull-Rom otomatis & opsi saluran ekspresi wajah FACS).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          target: { type: "string", description: "Path Model rig di Studio." },
+          clip: { type: "string", description: "Nama clip sumber di AnimSaves." },
+          target_format: { type: "string", enum: ["CurveAnimation", "KeyframeSequence"], description: "Format tujuan." },
+          output_clip: { type: "string", description: "Nama clip hasil konversi (opsional)." },
+          expression: { type: "string", description: "Preset FACS opsional saat konversi ke CurveAnimation (angry, battle_shout, focused, pain, shock, smirk, happy, blink)." },
+          fps: { type: "integer", minimum: 6, maximum: 60, description: "Sampling FPS saat konversi CurveAnimation -> KeyframeSequence (default: 20)." },
+          ...ROUTING_PROPS,
+        },
+        required: ["target", "clip", "target_format"],
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch("convert_animation_format", String(args.target), JSON.stringify(args), { placeId: args.placeId, studioId: args.studioId }),
+  },
+  {
+    definition: {
+      name: "blend_animations",
+      description: "Gabungkan dua clip animasi dengan body-mask (upper_body, lower_body, left_arm, right_arm, head, full, additive) — misalnya run_cycle + melee_slash (mask='upper_body') menjadi run_slash.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          target: { type: "string", description: "Path Model rig di Studio." },
+          base_clip: { type: "string", description: "Nama clip dasar (misal: 'run_cycle_R15')." },
+          overlay_clip: { type: "string", description: "Nama clip pelapis (misal: 'melee_slash_R15')." },
+          mask: { type: "string", enum: ["upper_body", "lower_body", "left_arm", "right_arm", "head", "full", "additive"], description: "Mask bagian tubuh yang ditimpa overlay (default: 'upper_body')." },
+          weight: { type: "number", minimum: 0, maximum: 1, description: "Bobot blend overlay 0..1 (default: 1.0)." },
+          output_clip: { type: "string", description: "Nama clip gabungan output." },
+          format: { type: "string", enum: ["KeyframeSequence", "CurveAnimation"], description: "Format output (default: KeyframeSequence)." },
+          loop: { type: "boolean", description: "Status loop output." },
+          priority: { type: "string", enum: ["Core", "Idle", "Movement", "Action", "Action2", "Action3", "Action4"] },
+          ...ROUTING_PROPS,
+        },
+        required: ["target", "base_clip", "overlay_clip"],
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch("blend_animations", String(args.target), JSON.stringify(args), { placeId: args.placeId, studioId: args.studioId }),
+  },
+  {
+    definition: {
+      name: "retarget_animation",
+      description: "Pindahkan & konversi clip animasi antar rig (R15 <-> R6 atau skala tinggi karakter berbeda dengan kompensasi proporsi Root otomatis).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          target: { type: "string", description: "Path rig sumber yang memiliki clip di AnimSaves." },
+          clip: { type: "string", description: "Nama clip sumber." },
+          destination_rig: { type: "string", description: "Path rig tujuan (contoh: 'Workspace.BossR6')." },
+          output_clip: { type: "string", description: "Nama clip hasil retarget di rig tujuan." },
+          format: { type: "string", enum: ["KeyframeSequence", "CurveAnimation"] },
+          ...ROUTING_PROPS,
+        },
+        required: ["target", "clip", "destination_rig"],
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch("retarget_animation", String(args.target), JSON.stringify(args), { placeId: args.placeId, studioId: args.studioId }),
+  },
+  {
+    definition: {
+      name: "play_preview",
+      description: "Putar animasi (KeyframeSequence atau CurveAnimation) secara real-time 60fps di Viewport Edit Mode (via Motor6D.Transform, C0 utuh) lengkap dengan ekspresi FACS, pemicu VFX sinkron pada marker, dan framing kamera otomatis.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          target: { type: "string", description: "Path Model rig di Studio." },
+          clip: { type: "string", description: "Nama clip di AnimSaves." },
+          speed: { type: "number", minimum: 0.1, maximum: 4, description: "Kecepatan putar (default: 1.0)." },
+          loops: { type: "integer", minimum: 1, maximum: 5, description: "Jumlah pengulangan preview (maks total 10 detik)." },
+          vfx_target: { type: "string", description: "Path VFX opsional yang dipicu otomatis saat melewati marker animasi." },
+          focus_camera: { type: "boolean", description: "Arahkan kamera ke karakter otomatis (default: true)." },
+          camera_angle: { type: "string", enum: ["front", "back", "side", "three_quarter", "low_angle"] },
+          restore_after: { type: "boolean", description: "Kembalikan pose rest setelah selesai (default: true)." },
+          ...ROUTING_PROPS,
+        },
+        required: ["target"],
+      },
+    },
+    handler: async (args, ctx) =>
+      ctx.dispatch("play_preview", String(args.target), JSON.stringify(args), { placeId: args.placeId, studioId: args.studioId }),
   },
 ];

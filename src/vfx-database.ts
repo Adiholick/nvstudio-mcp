@@ -457,14 +457,19 @@ export function checkVfxDataIntegrity(data: any): VfxIntegrityResult {
   const normalizedNodes = normalizeNodesArray(data?.nodes);
   let corruptValues = 0;
 
-  const walk = (v: any) => {
+  const MAX_DEPTH = 64;
+  const walk = (v: any, depth: number) => {
+    if (depth > MAX_DEPTH) {
+      corruptValues++;
+      return;
+    }
     if (typeof v === 'string') {
       if (v.startsWith('table: 0x')) corruptValues++;
     } else if (v && typeof v === 'object') {
-      for (const val of Object.values(v)) walk(val);
+      for (const val of Object.values(v)) walk(val, depth + 1);
     }
   };
-  walk(normalizedNodes);
+  walk(normalizedNodes, 0);
 
   return {
     integrity: corruptValues > 0 || normalizedNodes.length === 0 ? 'corrupt' : 'ok',
@@ -603,6 +608,9 @@ export class VfxDatabase {
 
   private itemPath(id: string): string {
     const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '_');
+    if (!safeId || safeId.toLowerCase() === 'index') {
+      throw new Error(`ID VFX tidak valid atau menggunakan nama tercadang: '${id}'`);
+    }
     return path.join(this.vfxDir, `${safeId}.json`);
   }
 
@@ -693,7 +701,17 @@ export class VfxDatabase {
       integrity?: 'ok' | 'corrupt';
     }
   ): VfxItem {
-    const id = item.id || `vfx-${uuidv4().slice(0, 8)}`;
+    if (!item || typeof item !== 'object') {
+      throw new Error('Payload item VFX tidak valid.');
+    }
+    if (typeof item.name !== 'string' || item.name.trim().length === 0) {
+      throw new Error("Field 'name' pada VFX wajib berupa string non-kosong.");
+    }
+    const rawId = item.id !== undefined ? String(item.id).trim() : `vfx-${uuidv4().slice(0, 8)}`;
+    const id = rawId.replace(/[^a-zA-Z0-9_-]/g, '_');
+    if (!id || id.toLowerCase() === 'index') {
+      throw new Error(`ID VFX tidak valid atau menggunakan nama tercadang: '${rawId}'`);
+    }
     const createdAt = item.createdAt || new Date().toISOString();
     const category = normalizeVfxCategory(item.category);
 
@@ -806,16 +824,17 @@ export class VfxDatabase {
       const scored: Array<{ entry: VfxIndexEntry; score: number }> = [];
       for (const e of entries) {
         let score = 0;
-        const nameLower = e.name.toLowerCase();
+        const nameLower = String(e.name || '').toLowerCase();
         if (nameLower === q) score += 10;
         else if (nameLower.startsWith(q)) score += 7;
         else if (nameLower.includes(q)) score += 5;
 
-        if (e.tags.some(t => t.toLowerCase() === q)) score += 6;
-        else if (e.tags.some(t => t.toLowerCase().includes(q))) score += 4;
+        const tags = Array.isArray(e.tags) ? e.tags : [];
+        if (tags.some(t => String(t).toLowerCase() === q)) score += 6;
+        else if (tags.some(t => String(t).toLowerCase().includes(q))) score += 4;
 
-        if (e.category.toLowerCase().includes(q)) score += 3;
-        if (e.description && e.description.toLowerCase().includes(q)) score += 2;
+        if (String(e.category || '').toLowerCase().includes(q)) score += 3;
+        if (e.description && String(e.description).toLowerCase().includes(q)) score += 2;
 
         if (score > 0) scored.push({ entry: e, score });
       }

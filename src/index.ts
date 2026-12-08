@@ -26,6 +26,7 @@ import { ToolContext } from "./tools/types";
 import { validateToolArgs, truncateOutput } from "./schema-validator";
 import { STATIC_RESOURCES, RESOURCE_TEMPLATES, readResourceContent } from "./resources";
 import { PROMPTS, renderPrompt } from "./prompts";
+import { getBridgeAuthToken } from "./bridge-security";
 
 const HISTORY_DIR = path.join(__dirname, "..", ".history");
 if (!fs.existsSync(HISTORY_DIR)) {
@@ -91,9 +92,14 @@ async function dispatchTaskToStudio(
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 35000);
-    const bridgeRes = await fetch("http://localhost:3055/api/tasks/enqueue", {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const bridgeToken = getBridgeAuthToken();
+    if (bridgeToken) {
+      headers["X-NVStudio-Token"] = bridgeToken;
+    }
+    const bridgeRes = await fetch("http://127.0.0.1:3055/api/tasks/enqueue", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({ command, target, data, placeId, studioId }),
       signal: controller.signal,
     });
@@ -121,15 +127,24 @@ async function handleSearchAsset(keyword: string, category: string = "Model") {
   else if (category === "Decal" || category === "Image") assetType = "13";
 
   const url = `https://catalog.roblox.com/v1/search/items?category=All&keyword=${encodedKeyword}&limit=10&itemTypes=Asset&assetTypes=${assetType}`;
-  const res = await fetch(url);
-  const jsonRes = (await res.json()) as any;
-  return jsonRes.data || jsonRes;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) {
+      throw new Error(`Roblox Catalog API mengembalikan HTTP ${res.status}`);
+    }
+    const jsonRes = (await res.json()) as any;
+    return jsonRes.data || jsonRes;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 async function getConnectedStudiosList(): Promise<any[]> {
   if (isBridgeHosting) return getConnectedStudios();
   try {
-    const statsRes = await fetch("http://localhost:3055/api/stats");
+    const statsRes = await fetch("http://127.0.0.1:3055/api/stats");
     const statsJson = (await statsRes.json()) as any;
     return statsJson.connectedStudios || [];
   } catch {

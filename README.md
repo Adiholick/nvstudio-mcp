@@ -6,22 +6,19 @@ Sistem ini didesain menggunakan **Hybrid Architecture** yang memisahkan logika E
 
 ---
 
-## 🌟 Fitur Unggulan v3.0 (Smart MCP + Animation Engine v3 + VFX Engine v2)
+## 🌟 Fitur Unggulan v4.0 (Spatial & Graph MCP + CurveAnimation/Physics/FACS + Multi-Stage VFX Choreography)
 
-- 🧠 **Smart MCP Intelligence Layer (`get_scene_context`, `undo_last`, `run_self_tests`, MCP Resources & Prompts)**:
-  - **Orientasi 1-Panggilan**: `get_scene_context` melaporkan mode Edit/Play, seleksi aktif, daftar rig beserta klip & status polusi C0, kontainer VFX, serta status Undo.
-  - **Undo Waypoint per Operasi AI**: Setiap operasi mutasi otomatis dibungkus `ChangeHistoryService:TryBeginRecording/FinishRecording` sehingga satu aksi AI = satu Ctrl+Z (atau `undo_last`).
-  - **Pre-Dispatch Schema Validation & Smart Path Suggestions**: Validasi argumen sebelum ke Studio dan saran nama child terdekat (Levenshtein) saat path salah ketik.
-  - **MCP Resources & Prompts**: Ekspos `nvstudio://joint-limits/R15`, `nvstudio://pose-library`, `nvstudio://vfx/catalog`, serta prompt workflow siap pakai.
-- 🏗️ **NV-Rig Engine & Joint Kinematics (`inspect_rig`, `auto_rig`, `edit_rig_joint`, `weld_assembly`, `mirror_rig`, `reset_rig_pose`)**:
-  - **Hukum Non-Dislokasi Poros**: Kompensasi otomatis $C_1 = C_{1\text{old}} \times \text{diff}$ dan pemulihan rest pose via `reset_rig_pose`.
-- 🏃 **NV-Animation Engine v3 (`animate_character`, `solve_limb_ik`, `list_animations`, `inspect_animation`, `edit_animation`, `preview_animation`, `scrub_timeline`)**:
-  - **Semantik `Pose.CFrame` = Delta `Motor6D.Transform`**: Bebas dislokasi dan non-destruktif terhadap `C0` rig.
-  - **17 Aksi Berbasis Fase + Custom Semantik**: Mendukung base `pose`, `ik_goal` per-keyframe di atas FK evaluator murni, `look_at`, `weight`, `mirror`, `plant_feet`, `overlap`, `breathing`, dan penyisipan otomatis keyframe untuk `vfx_events`.
-  - **ROM Clamp & Quality Report**: Penegakan batas sendi anatomis dan laporan terukur (`romViolations`, `footSliding`, `groundPenetration`, `maxAngularVelocityDegPerSec`).
-- ✨ **NV-VFX Engine v2 (`compose_vfx`, `tune_vfx`, `preview_vfx`, `lint_vfx`, `bind_vfx_to_animation`, `scan_vfx`, `apply_vfx`, `list_vfx_database`, `get_vfx_details`)**:
-  - **Concrete 5-Layer Composer**: 10 archetype VFX konkret di `ReplicatedStorage.VFX` (patuh Rule 11) dengan pustaka tekstur terverifikasi dan Attribute `EmitCount`/`EmitDelay`/`EmitDuration`.
-  - **Serializer v2 & Database Per-Item (`data/vfx/`)**: Mendukung `ParticleEmitter`, `Beam`, `Trail`, `Light`, `Sound`, `Part`/`MeshPart`, `Highlight`, `Attributes`, auto-tagging warna & budget partikel, write atomik, dan proteksi anti-data-korup.
+- 🧠 **Smart MCP Intelligence v4 (`get_scene_context`, `spatial_query`, `focus_camera`, `analyze_script_graph`, `begin_transaction`/`end_transaction`, `run_module_test`, `undo_last`, `run_self_tests`)**:
+  - **Mata Spasial 3D & Camera Director**: raycast, cek bounding-box/tabrakan, `ground_snap` otomatis, dan framing kamera sinematik (`three_quarter`, `orbit_preview`, dll.).
+  - **Script Dependency & RemoteEvent Graph**: peta `require()` (deteksi circular & orphan module) dan peta `RemoteEvent`/`RemoteFunction` (caller vs listener) dalam 1 panggilan.
+  - **Transaksi Multi-Tool Atomik & Isolated Module Test Runner**: gabungkan rangkaian mutasi ke 1 langkah Ctrl+Z, uji `ModuleScript` secara terisolasi (auto-rollback), dan validasi schema + saran path Levenshtein.
+- 🏗️ **NV-Rig Engine (`inspect_rig`, `auto_rig`, `edit_rig_joint`, `weld_assembly`, `mirror_rig`, `reset_rig_pose`)**:
+  - Hukum non-dislokasi poros ($C_1 = C_{1\text{old}} \times \text{diff}$), auto-rigging R6/R15/Weapon, dan pemulihan rest pose.
+- 🏃 **NV-Animation Engine v4 (`animate_character`, `convert_animation_format`, `blend_animations`, `retarget_animation`, `play_preview`, `solve_limb_ik`, `list/inspect/edit/preview_animation`)**:
+  - **Native `CurveAnimation` + FACS `FaceControls`**: kurva `EulerRotationCurve`/`Vector3Curve` per-channel dengan tangent Catmull-Rom, `MarkerCurve`, dan 9 preset ekspresi wajah Dynamic Head.
+  - **Spring-Damper Secondary Physics & Multi-Bone FABRIK IK**: bake overshoot/follow-through organik, full-body reach, weapon-tip aiming, body-mask blending (`run_slash`), retargeting `R15`↔`R6`, dan **playback real-time 60fps** di Viewport Edit Mode.
+- ✨ **NV-VFX Engine v3 (`compose_vfx`, `compose_vfx_sequence`, `play_vfx_sequence`, `generate_vfx_variants`, `tune_vfx`, `preview_vfx`, `lint_vfx`, `bind_vfx_to_animation`, `scan_vfx`, `apply_vfx`)**:
+  - **Multi-Stage Choreography & Animated Mesh Layers**: rakit skill bertahap (Charge → Slash/Crescent Arc/Bloom Flash → Ground Crater/Shockwave Dome → Impact) sebagai Instance konkret (patuh Rule 11), 9 elemental color harmony, Flipbook, 3-Way Variant Studio, dan database per-item v2 (`data/vfx/`).
 - ⚡ **Batch Instance Builder (`batch_create_instances`, `batch_set_properties`)**:
   - Membangun hierarki objek/UI bersarang puluhan tingkat secara instan dalam 1 putaran request (mengeliminasi 10–20 latency roundtrips).
   - Pembaruan properti massal secara atomik dengan dukungan penuh tipe data Roblox (`UDim`, `UDim2`, `Vector2`, `Vector3`, `NumberRange`, `Rect`, dll).

@@ -55,7 +55,7 @@ local THREAT_PATTERNS = {
     },
     {
         id = "IP_LOGGER",
-        pattern = "webhook%.site|grabify%.link|iplogger|blasze",
+        patterns = { "webhook%.site", "grabify%.link", "iplogger", "blasze" },
         severity = "HIGH",
         name = "External IP/Data Logger",
         description = "Menghubungi domain pencatat IP atau data capture pihak ketiga.",
@@ -146,22 +146,26 @@ local function scanScriptSource(scriptInstance: Instance, source: string): { any
     for lineIdx, line in ipairs(lines) do
         -- Skip baris komentar murni
         local trimmed = string.match(line, "^%s*(.-)%s*$") or ""
-        if not string.sub(trimmed, 1, 2) == "--" then
+        if string.sub(trimmed, 1, 2) ~= "--" then
             for _, rule in ipairs(THREAT_PATTERNS) do
-                local s, e = string.find(line, rule.pattern)
-                if s then
-                    local snippet = string.sub(line, math.max(1, s - 30), math.min(#line, e + 30))
-                    table.insert(threats, {
-                        severity = rule.severity,
-                        ruleId = rule.id,
-                        name = rule.name,
-                        scriptName = scriptInstance.Name,
-                        scriptPath = scriptInstance:GetFullName(),
-                        scriptClass = scriptInstance.ClassName,
-                        line = lineIdx,
-                        snippet = string.match(snippet, "^%s*(.-)%s*$") or snippet,
-                        description = rule.description,
-                    })
+                local rulePatterns = (rule :: any).patterns or { (rule :: any).pattern }
+                for _, pat in ipairs(rulePatterns) do
+                    local s, e = string.find(line, pat)
+                    if s then
+                        local snippet = string.sub(line, math.max(1, s - 30), math.min(#line, e + 30))
+                        table.insert(threats, {
+                            severity = rule.severity,
+                            ruleId = rule.id,
+                            name = rule.name,
+                            scriptName = scriptInstance.Name,
+                            scriptPath = scriptInstance:GetFullName(),
+                            scriptClass = scriptInstance.ClassName,
+                            line = lineIdx,
+                            snippet = string.match(snippet, "^%s*(.-)%s*$") or snippet,
+                            description = rule.description,
+                        })
+                        break
+                    end
                 end
             end
         end

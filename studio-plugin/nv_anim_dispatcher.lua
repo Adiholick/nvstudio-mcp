@@ -16,6 +16,9 @@ local Motion = require(script.Parent:WaitForChild("nv_motion_generator"))
 local Recipes = require(script.Parent:WaitForChild("nv_motion_recipes"))
 local PoseLibrary = require(script.Parent:WaitForChild("nv_pose_library"))
 local Layers = require(script.Parent:WaitForChild("nv_motion_layers"))
+local CurveBuilder = require(script.Parent:WaitForChild("nv_curve_builder"))
+local SpringDynamics = require(script.Parent:WaitForChild("nv_spring_dynamics"))
+local FACS = require(script.Parent:WaitForChild("nv_facs_expressions"))
 
 local Dispatcher = {}
 
@@ -237,6 +240,14 @@ function Dispatcher.readKeyframeSequence(rigInfo, seq)
 	return keyframes
 end
 
+-- Helper generik: membaca KeyframeSequence ATAU CurveAnimation secara transparan
+function Dispatcher.readClip(rigInfo, clip, fps)
+	if clip:IsA("CurveAnimation") then
+		return CurveBuilder.readCurveAnimation(rigInfo, clip, fps or 24)
+	end
+	return Dispatcher.readKeyframeSequence(rigInfo, clip)
+end
+
 -- ── 7. Parser Custom KeyPoses (angles, CFrame, pose, ik_goal, look_at) ───────
 local LIMB_END_ALIASES = {
 	LeftArm = "LeftArm", LeftHand = "LeftArm",
@@ -333,16 +344,16 @@ local function parseCustomKeyPoses(rigInfo, keyPoses)
 	return keyframes, ikWarnings
 end
 
--- ── 8. Temukan clip di AnimSaves ──────────────────────────────────────────────
+-- ── 8. Temukan clip di AnimSaves (KeyframeSequence atau CurveAnimation) ──────
 function Dispatcher.findClip(rigInfo, clipName)
 	local animSaves = rigInfo.model:FindFirstChild("AnimSaves")
 	if not animSaves then return nil end
 	if clipName and clipName ~= "" then
 		local found = animSaves:FindFirstChild(clipName)
-		if found and found:IsA("KeyframeSequence") then return found end
+		if found and (found:IsA("KeyframeSequence") or found:IsA("CurveAnimation")) then return found end
 		return nil
 	end
-	return animSaves:FindFirstChildOfClass("KeyframeSequence")
+	return animSaves:FindFirstChildOfClass("KeyframeSequence") or animSaves:FindFirstChildOfClass("CurveAnimation")
 end
 
 -- ── 9. Eksekusi Pembuatan Animasi ─────────────────────────────────────────────
@@ -388,12 +399,23 @@ function Dispatcher.createAnimation(targetInstance, action, parameters, keyPoses
 	if params.breathing then
 		Layers.applyBreathing(rigInfo, keyframes, tonumber(params.breathing) or 1.0)
 	end
+	if params.spring then
+		local springOpts = type(params.spring) == "table" and params.spring or {}
+		keyframes = SpringDynamics.bakeKeyframes(keyframes, springOpts)
+	end
 
 	local limitsMode = tostring(params.limits_mode or "clamp")
 	local romViolations = Layers.enforceLimits(rigInfo, keyframes, limitsMode)
 
 	local loopFlag = (params.loop ~= nil) and (params.loop == true) or (meta.loop == true)
 	local priority = params.priority or meta.priority or "Action"
+	local format = string.lower(tostring(params.format or "keyframesequence"))
+	local useCurve = format == "curveanimation" or format == "curve"
+
+	local expression = params.expression
+	if expression == "auto" then
+		expression = FACS.ACTION_DEFAULT[resolvedAction]
+	end
 
 	-- Simpan ke AnimSaves (ganti clip bernama sama jika overwrite ~= false)
 	local animSaves = rigInfo.model:FindFirstChild("AnimSaves")
@@ -404,21 +426,35 @@ function Dispatcher.createAnimation(targetInstance, action, parameters, keyPoses
 	end
 	if params.overwrite ~= false then
 		local existing = animSaves:FindFirstChild(clipName)
-		if existing and existing:IsA("KeyframeSequence") then existing:Destroy() end
+		if existing and (existing:IsA("KeyframeSequence") or existing:IsA("CurveAnimation")) then existing:Destroy() end
 	end
 
-	local kfSeq = Dispatcher.buildKeyframeSequence(rigInfo, clipName, keyframes, {
-		loop = loopFlag,
-		priority = priority,
-		easing = params.easing,
-		ease_direction = params.ease_direction,
-		vfx_events = params.vfx_events,
-	})
-	kfSeq.Parent = animSaves
+	local clipInst
+	if useCurve then
+		mergeVfxEvents(keyframes, params.vfx_events, params.easing)
+		clipInst = CurveBuilder.buildCurveAnimation(rigInfo, clipName, keyframes, {
+			loop = loopFlag,
+			priority = priority,
+			easing = params.easing,
+			expression = expression,
+		})
+	else
+		clipInst = Dispatcher.buildKeyframeSequence(rigInfo, clipName, keyframes, {
+			loop = loopFlag,
+			priority = priority,
+			easing = params.easing,
+			ease_direction = params.ease_direction,
+			vfx_events = params.vfx_events,
+		})
+	end
+	clipInst.Parent = animSaves
 
 	-- Preview non-destruktif pada frame pertama via Motor6D.Transform (C0 tidak disentuh!)
 	if params.apply_preview ~= false and keyframes[1] then
 		Dispatcher.applyTransforms(rigInfo, keyframes[1].poses)
+		if expression and expression ~= "none" then
+			FACS.applyExpression(rigInfo.model, expression, 1.0)
+		end
 	end
 
 	local quality = Layers.analyzeQuality(rigInfo, keyframes, romViolations, plantFeet)
@@ -432,16 +468,19 @@ function Dispatcher.createAnimation(targetInstance, action, parameters, keyPoses
 		status = "success",
 		result = {
 			clipName = clipName,
+			format = clipInst.ClassName,
 			action = resolvedAction,
 			rigType = rigInfo.rigType,
 			loop = loopFlag,
-			priority = kfSeq.Priority.Name,
+			priority = clipInst.Priority.Name,
+			expression = expression,
+			springBaked = params.spring ~= nil and params.spring ~= false,
 			keyframeCount = #keyframes,
 			duration = keyframes[#keyframes] and keyframes[#keyframes].time or 0,
-			savedPath = kfSeq:GetFullName(),
+			savedPath = clipInst:GetFullName(),
 			quality = quality,
-			message = string.format("Animasi '%s' (%d keyframe, %.2fs, loop=%s) tersimpan di '%s'",
-				clipName, #keyframes, keyframes[#keyframes] and keyframes[#keyframes].time or 0, tostring(loopFlag), kfSeq:GetFullName()),
+			message = string.format("Animasi '%s' (%s, %d keyframe, %.2fs, loop=%s) tersimpan di '%s'",
+				clipName, clipInst.ClassName, #keyframes, keyframes[#keyframes] and keyframes[#keyframes].time or 0, tostring(loopFlag), clipInst:GetFullName()),
 		},
 	}
 end

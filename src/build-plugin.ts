@@ -122,9 +122,9 @@ function copyToRobloxPlugins() {
         console.log(`[Build] Platform ${process.platform} tidak didukung untuk auto-copy plugin.`);
     }
 
-    // Also update ~/.nvstudio-mcp/studio-plugin/nvstudio_mcp.rbxmx if present
+    // Also update ~/.nvstudio-mcp/studio-plugin/nvstudio_mcp.rbxmx if present (skip self-copy)
     const homeClonePlugin = path.join(os.homedir(), '.nvstudio-mcp', 'studio-plugin', 'nvstudio_mcp.rbxmx');
-    if (fs.existsSync(path.dirname(homeClonePlugin))) {
+    if (fs.existsSync(path.dirname(homeClonePlugin)) && path.resolve(OUTPUT_FILE) !== path.resolve(homeClonePlugin)) {
         try {
             fs.copyFileSync(OUTPUT_FILE, homeClonePlugin);
             console.log(`[Build] ✅ Berhasil memperbarui ${homeClonePlugin}`);
@@ -139,11 +139,11 @@ function syncRuntimeAndPlugins() {
     const homeDir = os.homedir();
     const nvRuntimeDir = path.join(homeDir, '.nvstudio-mcp');
     const antigravityPluginDir = path.join(homeDir, '.gemini', 'config', 'plugins', 'nvstudio-mcp');
+    const rootDir = process.cwd();
 
-    // Sync to ~/.nvstudio-mcp
-    if (fs.existsSync(nvRuntimeDir)) {
+    // Sync to ~/.nvstudio-mcp (lewati jika build dijalankan langsung di dalam ~/.nvstudio-mcp)
+    if (fs.existsSync(nvRuntimeDir) && path.resolve(rootDir) !== path.resolve(nvRuntimeDir)) {
         try {
-            const rootDir = process.cwd();
             const distSrc = path.join(rootDir, 'dist');
             const distDest = path.join(nvRuntimeDir, 'dist');
             if (fs.existsSync(distSrc)) {
@@ -189,8 +189,8 @@ function syncRuntimeAndPlugins() {
     // Sync to ~/.gemini/config/plugins/nvstudio-mcp
     if (fs.existsSync(antigravityPluginDir)) {
         try {
-            const agentPluginSrc = path.join(process.cwd(), 'agent-plugin');
-            if (fs.existsSync(agentPluginSrc)) {
+            const agentPluginSrc = path.join(rootDir, 'agent-plugin');
+            if (fs.existsSync(agentPluginSrc) && path.resolve(agentPluginSrc) !== path.resolve(antigravityPluginDir)) {
                 fs.cpSync(agentPluginSrc, antigravityPluginDir, { recursive: true, force: true });
                 console.log(`[Build] ✅ Berhasil menyinkronkan agent-plugin ke ${antigravityPluginDir}`);
             }

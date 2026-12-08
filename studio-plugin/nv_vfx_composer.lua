@@ -5,6 +5,9 @@
 -- Setiap emitter/beam diberi Attribute standar: EmitCount, EmitDelay, EmitDuration.
 -- ══════════════════════════════════════════════════════════════════════
 
+local Harmony = require(script.Parent:WaitForChild("nv_color_harmony"))
+local MeshLayers = require(script.Parent:WaitForChild("nv_vfx_mesh_layers"))
+
 local Composer = {}
 
 -- Tekstur terverifikasi dari katalog VFX NVStudio, dikelompokkan menurut archetype & peran
@@ -209,10 +212,10 @@ function Composer.compose(targetParent, config)
 	local duration = math.max(0.05, tonumber(config.duration) or (arch == "aura" and 3.0 or 0.45))
 
 	local defPal = DEFAULT_PALETTES[arch]
-	local pal = type(config.palette) == "table" and config.palette or {}
-	local cPrimary = toColor3(pal.primary, defPal.primary)
-	local cSecondary = toColor3(pal.secondary, defPal.secondary)
-	local cAccent = pal.accent and toColor3(pal.accent, defPal.secondary) or cPrimary:Lerp(Color3.new(0, 0, 0), 0.35)
+	local resolvedPal = Harmony.resolvePalette(config.element, config.harmony, config.palette) or {}
+	local cPrimary = toColor3(resolvedPal.primary, defPal.primary)
+	local cSecondary = toColor3(resolvedPal.secondary, defPal.secondary)
+	local cAccent = resolvedPal.accent and toColor3(resolvedPal.accent, defPal.secondary) or cPrimary:Lerp(Color3.new(0, 0, 0), 0.35)
 
 	local layers = type(config.layers) == "table" and config.layers or {}
 	local useCore     = layers.core ~= false
@@ -239,6 +242,11 @@ function Composer.compose(targetParent, config)
 
 	local isPhysicalAnchor = (arch == "projectile" or arch == "charge_up") and useCore
 	local root = makeAnchorPart(name, parent, isPhysicalAnchor, cSecondary, scale)
+	if typeof(config.cframe) == "CFrame" then
+		root.CFrame = config.cframe
+	elseif type(config.origin) == "table" and #config.origin >= 3 then
+		root.CFrame = CFrame.new(tonumber(config.origin[1]) or 0, tonumber(config.origin[2]) or 0, tonumber(config.origin[3]) or 0)
+	end
 	root:SetAttribute("NV_Archetype", arch)
 	root:SetAttribute("NV_Category", category)
 	root:SetAttribute("NV_Duration", duration)
@@ -554,6 +562,34 @@ function Composer.compose(targetParent, config)
 		track(makeSoundPlaceholder(root, arch == "aura" or arch == "charge_up"))
 	end
 
+	-- v4: Animated Mesh Layer opsional (shockwave_dome, shockwave_ring, crescent_arc, ground_crater, pillar_beam)
+	if config.mesh_layer and tostring(config.mesh_layer) ~= "" then
+		local meshCreated = MeshLayers.attach(root, config.mesh_layer, cPrimary, cSecondary, scale, duration)
+		for _, m in ipairs(meshCreated) do table.insert(created, m) end
+	end
+
+	-- v4: Flipbook & Squash opsional pada seluruh ParticleEmitter
+	if type(config.flipbook) == "table" then
+		local fb = config.flipbook
+		for _, inst in ipairs(created) do
+			if inst:IsA("ParticleEmitter") then
+				if fb.layout then
+					pcall(function() inst.FlipbookLayout = (Enum.ParticleFlipbookLayout :: any)[tostring(fb.layout)] end)
+				end
+				if fb.mode then
+					pcall(function() inst.FlipbookMode = (Enum.ParticleFlipbookMode :: any)[tostring(fb.mode)] end)
+				end
+				if fb.framerate then
+					local fr = tonumber(fb.framerate) or 24
+					pcall(function() inst.FlipbookFramerate = NumberRange.new(fr, fr) end)
+				end
+				if fb.start_random ~= nil then
+					pcall(function() inst.FlipbookStartRandom = fb.start_random == true end)
+				end
+			end
+		end
+	end
+
 	return {
 		status = "success",
 		root = root,
@@ -561,6 +597,8 @@ function Composer.compose(targetParent, config)
 			name = name,
 			archetype = arch,
 			category = category,
+			element = config.element,
+			meshLayer = config.mesh_layer,
 			path = root:GetFullName(),
 			createdCount = #created,
 			duration = duration,
