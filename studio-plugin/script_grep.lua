@@ -45,11 +45,20 @@ return function(targetInstance, data, ctx, targetPath)
         return false
     end
 
+    local lastYield = os.clock()
+    local function maybeYield()
+        local now = os.clock()
+        if now - lastYield > 0.04 then
+            task.wait()
+            lastYield = os.clock()
+        end
+    end
+
     if targetInstance and targetInstance ~= game then
         local descendants = {}
         pcall(function() descendants = targetInstance:GetDescendants() end)
         for i, desc in ipairs(descendants) do
-            if i % 300 == 0 then task.wait() end
+            if i % 4096 == 0 then maybeYield() end
             if matchCount >= MAX_MATCHES then break end
             if desc:IsA("LuaSourceContainer") then
                 if searchInScript(desc) then
@@ -62,7 +71,7 @@ return function(targetInstance, data, ctx, targetPath)
             local descendants = {}
             pcall(function() descendants = service:GetDescendants() end)
             for i, desc in ipairs(descendants) do
-                if i % 300 == 0 then task.wait() end
+                if i % 4096 == 0 then maybeYield() end
                 if matchCount >= MAX_MATCHES then break end
                 if desc:IsA("LuaSourceContainer") then
                     if searchInScript(desc) then

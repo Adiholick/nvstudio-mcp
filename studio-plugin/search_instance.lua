@@ -9,10 +9,14 @@ return function(targetInstance, data, ctx, targetPath)
     local lowerSearch = string.lower(searchName)
     
     local nodesChecked = 0
+    local lastYield = os.clock()
     local function search(inst)
         nodesChecked = nodesChecked + 1
-        if nodesChecked % 1000 == 0 then task.wait() end
-        if string.find(inst.Name:lower(), searchName:lower(), 1, true) then
+        if nodesChecked % 4096 == 0 and (os.clock() - lastYield) > 0.04 then
+            task.wait()
+            lastYield = os.clock()
+        end
+        if string.find(inst.Name:lower(), lowerSearch, 1, true) then
             table.insert(results, inst:GetFullName() .. " (" .. inst.ClassName .. ")")
         end
         if #results >= 50 then return end

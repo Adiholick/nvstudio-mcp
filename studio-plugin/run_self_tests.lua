@@ -23,6 +23,7 @@ local FABRIK = require(script.Parent:WaitForChild("nv_fabrik_ik"))
 local BlendAnim = require(script.Parent:WaitForChild("blend_animations"))
 local ComposeSeq = require(script.Parent:WaitForChild("compose_vfx_sequence"))
 local InspectAnim = require(script.Parent:WaitForChild("inspect_animation"))
+local SecurityScanner = require(script.Parent:WaitForChild("security_scanner"))
 
 -- Bangun rig R15 sintetis minimal untuk pengujian tanpa bergantung isi Workspace
 local function makeTempR15Rig(parent)
@@ -151,6 +152,28 @@ return function(targetInstance, data, ctx, targetPath)
 			local bad = { version = 1, nodes = { ["1"] = { class = "ParticleEmitter", name = "Bad", properties = { Size = { t = "NumberSequence", v = "table: 0x1234" } } } } }
 			local des = Serializer.deserialize(bad, tempFolder, {})
 			assert(des.status == "error", "Data korup harus mengembalikan error, bukan success")
+		end)
+
+		runTest("vfx_serializer_blocks_script_class", function()
+			local badClass = {
+				version = 2,
+				rootName = "BadClass",
+				nodes = {
+					{ class = "Script", name = "Injected", properties = { Name = "Injected", Source = "print(1)" } },
+				},
+			}
+			local des = Serializer.deserialize(badClass, tempFolder, {})
+			assert(des.status == "error" and des.createdCount == 0, "Class Script harus ditolak oleh deserializer VFX")
+		end)
+
+		runTest("security_scanner_detects_backdoor_and_iplogger", function()
+			local scr = Instance.new("Script")
+			scr.Name = "NormalName"
+			scr.Source = "local x = require(12345678)\nlocal u = 'https://webhook.site/abc'"
+			scr.Parent = tempFolder
+			local scanRes = SecurityScanner.scanInstance(scr, true)
+			assert(scanRes.riskLevel == "DANGEROUS" and scanRes.highThreats >= 2,
+				"SecurityScanner harus mendeteksi BACKDOOR_REQUIRE dan IP_LOGGER")
 		end)
 
 		-- Test 3: ROM JointLimits clamp

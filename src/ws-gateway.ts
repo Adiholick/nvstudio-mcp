@@ -15,6 +15,7 @@ export interface WsStudioPeer {
     isAlive: boolean;
     unresponsive?: boolean;      // Ditandai true saat deadline task expired
     unresponsiveUntil?: number;  // Timestamp masa cooldown unresponsive (Bug B)
+    unresponsiveMarkedAt?: number; // Timestamp saat ditandai unresponsive agar fresh pong dapat memulihkan lebih cepat
     busyTaskIds: Set<string>;    // Set task ID yang sedang diproses peer ini
 }
 
@@ -85,10 +86,19 @@ function handleTaskDeadlineExpired(taskId: string): void {
     const { task, peer, remainingMs } = active;
     peer.busyTaskIds.delete(taskId);
 
-    // 1. Tandai peer tidak responsif dengan masa cooldown 30 detik (Bug B)
+    // 1. Tandai peer tidak responsif dengan cooldown singkat (8 detik) atau pulih otomatis saat fresh pong tiba
+    const markedAt = Date.now();
     peer.isAlive = false;
     peer.unresponsive = true;
-    peer.unresponsiveUntil = Date.now() + 30000;
+    peer.unresponsiveMarkedAt = markedAt;
+    peer.unresponsiveUntil = markedAt + 8000;
+    // Kirim ping proaktif agar Studio yang sudah selesai memproses tugas berat bisa langsung pulih
+    try {
+        if (peer.socket.readyState === WebSocket.OPEN) {
+            peer.socket.ping();
+            peer.socket.send(JSON.stringify({ kind: 'ping', ts: markedAt }));
+        }
+    } catch {}
 
     if (callbacks) {
         callbacks.onLog(
@@ -248,10 +258,12 @@ export function attachWsGateway(httpServer: HttpServer, cb: WsGatewayCallbacks, 
                         peer.isAlive = true;
                         peer.lastSeenPong = now;
                         peer.lastSeen = Math.max(peer.lastSeenPong, peer.lastSeenActivity);
-                        // Pulihkan unresponsive jika cooldown sudah berakhir (Bug B)
-                        if (peer.unresponsive && (!peer.unresponsiveUntil || now >= peer.unresponsiveUntil)) {
+                        // Pulihkan unresponsive segera jika pong diterima setelah ditandai unresponsive atau cooldown habis
+                        if (peer.unresponsive && ((!peer.unresponsiveMarkedAt || now > peer.unresponsiveMarkedAt) || (!peer.unresponsiveUntil || now >= peer.unresponsiveUntil))) {
                             peer.unresponsive = false;
                             delete peer.unresponsiveUntil;
+                            delete peer.unresponsiveMarkedAt;
+                            if (callbacks) callbacks.onStudioStatusChange();
                         }
                     }
                     return;
@@ -308,9 +320,11 @@ export function attachWsGateway(httpServer: HttpServer, cb: WsGatewayCallbacks, 
                 peer.isAlive = true;
                 peer.lastSeenPong = now;
                 peer.lastSeen = Math.max(peer.lastSeenPong, peer.lastSeenActivity);
-                if (peer.unresponsive && (!peer.unresponsiveUntil || now >= peer.unresponsiveUntil)) {
+                if (peer.unresponsive && ((!peer.unresponsiveMarkedAt || now > peer.unresponsiveMarkedAt) || (!peer.unresponsiveUntil || now >= peer.unresponsiveUntil))) {
                     peer.unresponsive = false;
                     delete peer.unresponsiveUntil;
+                    delete peer.unresponsiveMarkedAt;
+                    if (callbacks) callbacks.onStudioStatusChange();
                 }
             }
         });
@@ -451,12 +465,22 @@ export function attachWsGateway(httpServer: HttpServer, cb: WsGatewayCallbacks, 
     return wss;
 }
 
+function refreshPeerResponsiveness(peer: WsStudioPeer, now: number): boolean {
+    if (peer.unresponsive && peer.unresponsiveUntil && now >= peer.unresponsiveUntil) {
+        peer.unresponsive = false;
+        delete peer.unresponsiveUntil;
+        delete peer.unresponsiveMarkedAt;
+    }
+    return !peer.unresponsive;
+}
+
 /**
  * Cek apakah ada setidaknya satu peer Studio aktif terhubung via WebSocket.
  */
 export function hasActiveWsPeer(filter?: { studioId?: string; placeId?: number }): boolean {
+    const now = Date.now();
     for (const peer of wsPeers.values()) {
-        if (peer.socket.readyState === WebSocket.OPEN && !peer.unresponsive) {
+        if (peer.socket.readyState === WebSocket.OPEN && refreshPeerResponsiveness(peer, now)) {
             if (filter?.studioId && peer.studioId !== filter.studioId) continue;
             if (filter?.placeId !== undefined && filter?.placeId !== null && peer.placeId !== filter.placeId) continue;
             return true;
@@ -495,17 +519,21 @@ export function getWsStudioIds(): string[] {
  * Dapatkan detail seluruh WS peer untuk reporting/discovery.
  */
 export function getWsPeersDetails() {
-    return Array.from(wsPeers.values()).map(p => ({
-        studioId: p.studioId,
-        placeId: p.placeId,
-        connectedAt: p.connectedAt,
-        lastSeen: p.lastSeen,
-        lastSeenPong: p.lastSeenPong,
-        lastSeenActivity: p.lastSeenActivity,
-        isAlive: p.isAlive,
-        isBusy: p.busyTaskIds.size > 0,
-        unresponsive: !!p.unresponsive,
-    }));
+    const now = Date.now();
+    return Array.from(wsPeers.values()).map(p => {
+        refreshPeerResponsiveness(p, now);
+        return {
+            studioId: p.studioId,
+            placeId: p.placeId,
+            connectedAt: p.connectedAt,
+            lastSeen: p.lastSeen,
+            lastSeenPong: p.lastSeenPong,
+            lastSeenActivity: p.lastSeenActivity,
+            isAlive: p.isAlive,
+            isBusy: p.busyTaskIds.size > 0,
+            unresponsive: !!p.unresponsive,
+        };
+    });
 }
 
 /**

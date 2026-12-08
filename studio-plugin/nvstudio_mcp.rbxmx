@@ -58,10 +58,19 @@ return function(targetInstance, data, ctx, targetPath)
 	local remotes = {} -- name -> { path, className, callers={}, listeners={} }
 
 	local count = 0
+	local lastYield = os.clock()
+	local function maybeYield()
+		local now = os.clock()
+		if now - lastYield > 0.04 then
+			task.wait()
+			lastYield = os.clock()
+		end
+	end
+
 	local function scan(root)
 		for _, desc in ipairs(root:GetDescendants()) do
 			count += 1
-			if count % 500 == 0 then task.wait() end
+			if count % 4096 == 0 then maybeYield() end
 			if desc:IsA("LuaSourceContainer") then
 				table.insert(scripts, desc)
 				if desc:IsA("ModuleScript") then
@@ -85,62 +94,79 @@ return function(targetInstance, data, ctx, targetPath)
 	local requiredModuleNames = {}
 	local adj = {}
 
-	for _, scr in ipairs(scripts) do
+	local function hasAnyRemoteKeyword(s)
+		return string.find(s, "FireServer", 1, true)
+			or string.find(s, "FireClient", 1, true)
+			or string.find(s, "FireAllClients", 1, true)
+			or string.find(s, "InvokeServer", 1, true)
+			or string.find(s, "InvokeClient", 1, true)
+			or string.find(s, "OnServerEvent", 1, true)
+			or string.find(s, "OnClientEvent", 1, true)
+			or string.find(s, "OnServerInvoke", 1, true)
+			or string.find(s, "OnClientInvoke", 1, true)
+	end
+
+	for scrIdx, scr in ipairs(scripts) do
+		if scrIdx % 25 == 0 then maybeYield() end
 		local okSrc, src = pcall(function() return scr.Source end)
 		if okSrc and type(src) == "string" and src ~= "" then
 			local scrPath = scr:GetFullName()
 			local myReqs = {}
-			-- Cari pola require(...)
-			for expr in string.gmatch(src, "require%s*%(([^%)\n]+)%)") do
-				local targetName = string.match(expr, '["\']([%w_]+)["\']%s*%)?$')
-					or string.match(expr, "%.([%w_]+)%s*$")
-					or string.match(expr, "([%w_]+)%s*$")
-				if targetName and targetName ~= "" then
-					requiredModuleNames[targetName] = true
-					table.insert(myReqs, { raw = string.sub(expr, 1, 80), targetName = targetName })
-					-- Resolusi ke full path bila unik agar skrip bernama sama di folder berbeda tidak bertabrakan
-					local resolvedPaths = modulesByName[targetName]
-					local targetNode = (resolvedPaths and #resolvedPaths == 1) and resolvedPaths[1] or targetName
-					adj[scrPath] = adj[scrPath] or {}
-					adj[scrPath][targetNode] = true
+			-- Cari pola require(...) hanya jika kata 'require' ada di source
+			if string.find(src, "require", 1, true) then
+				for expr in string.gmatch(src, "require%s*%(([^%)\n]+)%)") do
+					local targetName = string.match(expr, '["\']([%w_]+)["\']%s*%)?$')
+						or string.match(expr, "%.([%w_]+)%s*$")
+						or string.match(expr, "([%w_]+)%s*$")
+					if targetName and targetName ~= "" then
+						requiredModuleNames[targetName] = true
+						table.insert(myReqs, { raw = string.sub(expr, 1, 80), targetName = targetName })
+						-- Resolusi ke full path bila unik agar skrip bernama sama di folder berbeda tidak bertabrakan
+						local resolvedPaths = modulesByName[targetName]
+						local targetNode = (resolvedPaths and #resolvedPaths == 1) and resolvedPaths[1] or targetName
+						adj[scrPath] = adj[scrPath] or {}
+						adj[scrPath][targetNode] = true
+					end
 				end
 			end
 			if #myReqs > 0 then
 				table.insert(requireEdges, { script = scrPath, className = scr.ClassName, requires = myReqs })
 			end
 
-			-- Cari pemanggilan & listener RemoteEvent / RemoteFunction per baris (menghindari false positive multi-remote)
-			local lines = string.split(src, "\n")
-			for rName, info in pairs(remotes) do
-				if string.find(src, rName, 1, true) then
-					-- Cari alias variabel lokal yang menunjuk ke remote ini (contoh: local attackRemote = ...AttackRemote)
-					local aliases = { [rName] = true }
-					for _, ln in ipairs(lines) do
-						if string.find(ln, rName, 1, true) then
-							local varName = string.match(ln, "local%s+([%w_]+)%s*=")
-							if varName then aliases[varName] = true end
-						end
-					end
-
-					local isCaller, isListener = false, false
-					for _, ln in ipairs(lines) do
-						for alias in pairs(aliases) do
-							if string.find(ln, alias, 1, true) then
-								if string.find(ln, ":FireServer", 1, true) or string.find(ln, ":FireClient", 1, true)
-									or string.find(ln, ":FireAllClients", 1, true) or string.find(ln, ":InvokeServer", 1, true)
-									or string.find(ln, ":InvokeClient", 1, true) then
-									isCaller = true
-								end
-								if string.find(ln, "%.OnServerEvent") or string.find(ln, "%.OnClientEvent")
-									or string.find(ln, "%.OnServerInvoke") or string.find(ln, "%.OnClientInvoke") then
-									isListener = true
-								end
+			-- Cari pemanggilan & listener RemoteEvent / RemoteFunction hanya bila skrip memakai API remote
+			if next(remotes) ~= nil and hasAnyRemoteKeyword(src) then
+				local lines = string.split(src, "\n")
+				for rName, info in pairs(remotes) do
+					if string.find(src, rName, 1, true) then
+						-- Cari alias variabel lokal yang menunjuk ke remote ini
+						local aliases = { [rName] = true }
+						for _, ln in ipairs(lines) do
+							if string.find(ln, rName, 1, true) then
+								local varName = string.match(ln, "local%s+([%w_]+)%s*=")
+								if varName then aliases[varName] = true end
 							end
 						end
-						if isCaller and isListener then break end
+
+						local isCaller, isListener = false, false
+						for _, ln in ipairs(lines) do
+							for alias in pairs(aliases) do
+								if string.find(ln, alias, 1, true) then
+									if string.find(ln, ":FireServer", 1, true) or string.find(ln, ":FireClient", 1, true)
+										or string.find(ln, ":FireAllClients", 1, true) or string.find(ln, ":InvokeServer", 1, true)
+										or string.find(ln, ":InvokeClient", 1, true) then
+										isCaller = true
+									end
+									if string.find(ln, ".OnServerEvent", 1, true) or string.find(ln, ".OnClientEvent", 1, true)
+										or string.find(ln, ".OnServerInvoke", 1, true) or string.find(ln, ".OnClientInvoke", 1, true) then
+										isListener = true
+									end
+								end
+							end
+							if isCaller and isListener then break end
+						end
+						if isCaller then table.insert(info.callers, scrPath) end
+						if isListener then table.insert(info.listeners, scrPath) end
 					end
-					if isCaller then table.insert(info.callers, scrPath) end
-					if isListener then table.insert(info.listeners, scrPath) end
 				end
 			end
 		end
@@ -2703,13 +2729,13 @@ local HttpService    = game:GetService("HttpService")
 local LogService     = game:GetService("LogService")
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 
--- URL Endpoints
-local BASE_URL       = "http://localhost:3055"
+-- URL Endpoints (loopback IPv4 langsung untuk menghindari delay IPv6 ::1 di Windows)
+local BASE_URL       = "http://127.0.0.1:3055"
 local STREAM_URL     = BASE_URL .. "/api/stream"      -- SSE long-poll (blocking GET)
 local RESPONSE_URL   = BASE_URL .. "/api/response"
 local PING_URL       = BASE_URL .. "/api/ping"
-local WS_URL         = "ws://localhost:3055/ws"
-local WS_URL_IP      = "ws://127.0.0.1:3055/ws"
+local WS_URL         = "ws://127.0.0.1:3055/ws"
+local WS_URL_IP      = "ws://localhost:3055/ws"
 
 -- ID unik per sesi Studio
 local STUDIO_ID      = HttpService:GenerateGUID(false)
@@ -8986,6 +9012,22 @@ Serializer.PROPERTY_WHITELISTS = PROPERTY_WHITELISTS
 
 local CONTAINER_CLASSES = { Folder = true, Model = true, Configuration = true }
 
+local ALLOWED_PROPS_BY_CLASS = {}
+for cls, propList in pairs(PROPERTY_WHITELISTS) do
+	local set = {}
+	for _, propName in ipairs(propList) do
+		set[propName] = true
+	end
+	ALLOWED_PROPS_BY_CLASS[cls] = set
+end
+for cls in pairs(CONTAINER_CLASSES) do
+	ALLOWED_PROPS_BY_CLASS[cls] = { Name = true }
+end
+
+local function isAllowedVfxClass(className)
+	return type(className) == "string" and (PROPERTY_WHITELISTS[className] ~= nil or CONTAINER_CLASSES[className] == true)
+end
+
 -- Properti yang ikut diskalakan oleh opsi `scale`, per class
 local SCALED_PROPS = {
 	ParticleEmitter = { Size = true, Speed = true, Acceleration = true },
@@ -9367,28 +9409,39 @@ function Serializer.deserialize(treeData, targetParent, options)
 	local createdCount = 0
 	local roots = {}
 
-	-- Pass 1: buat instance
+	-- Pass 1: buat instance (hanya class VFX/container dalam allowlist)
 	for i, node in ipairs(nodes) do
 		if not (mountMode and i == 1) then
-			local meshId = node.properties and node.properties.MeshId
-			local ok, inst = pcall(createInstance, node.class, meshId)
-			if ok and inst then
-				inst.Name = node.name or ("Node_" .. tostring(i))
-				createdNodes[i] = inst
-				createdCount += 1
+			if not isAllowedVfxClass(node.class) then
+				table.insert(errors, "ClassName tidak diizinkan untuk deserialisasi VFX pada node " .. i .. ": " .. tostring(node.class))
 			else
-				table.insert(errors, "Gagal membuat node " .. i .. " (" .. tostring(node.class) .. "): " .. tostring(inst))
+				local meshId = node.properties and node.properties.MeshId
+				local ok, inst = pcall(createInstance, node.class, meshId)
+				if ok and inst then
+					inst.Name = node.name or ("Node_" .. tostring(i))
+					createdNodes[i] = inst
+					createdCount += 1
+				else
+					table.insert(errors, "Gagal membuat node " .. i .. " (" .. tostring(node.class) .. "): " .. tostring(inst))
+				end
 			end
 		end
 	end
 
-	-- Pass 2: properti (Ref ditunda sampai semua node ada)
+	-- Pass 2: properti (Ref ditunda sampai semua node ada; dibatasi whitelist per class)
 	local refDeferred = {}
 	for i, node in ipairs(nodes) do
 		local inst = createdNodes[i]
 		if inst and type(node.properties) == "table" then
+			local allowedProps = ALLOWED_PROPS_BY_CLASS[node.class] or {}
 			local scaledProps = SCALED_PROPS[node.class] or {}
 			for propName, propData in pairs(node.properties) do
+				if not allowedProps[propName] then
+					if #warnings < 20 then
+						table.insert(warnings, string.format("Properti '%s' tidak ada di whitelist class '%s' (diabaikan)", tostring(propName), tostring(node.class)))
+					end
+					continue
+				end
 				if propName == "MeshId" and node.class == "MeshPart" then
 					continue
 				end
@@ -10691,6 +10744,7 @@ local FABRIK = require(script.Parent:WaitForChild("nv_fabrik_ik"))
 local BlendAnim = require(script.Parent:WaitForChild("blend_animations"))
 local ComposeSeq = require(script.Parent:WaitForChild("compose_vfx_sequence"))
 local InspectAnim = require(script.Parent:WaitForChild("inspect_animation"))
+local SecurityScanner = require(script.Parent:WaitForChild("security_scanner"))
 
 -- Bangun rig R15 sintetis minimal untuk pengujian tanpa bergantung isi Workspace
 local function makeTempR15Rig(parent)
@@ -10819,6 +10873,28 @@ return function(targetInstance, data, ctx, targetPath)
 			local bad = { version = 1, nodes = { ["1"] = { class = "ParticleEmitter", name = "Bad", properties = { Size = { t = "NumberSequence", v = "table: 0x1234" } } } } }
 			local des = Serializer.deserialize(bad, tempFolder, {})
 			assert(des.status == "error", "Data korup harus mengembalikan error, bukan success")
+		end)
+
+		runTest("vfx_serializer_blocks_script_class", function()
+			local badClass = {
+				version = 2,
+				rootName = "BadClass",
+				nodes = {
+					{ class = "Script", name = "Injected", properties = { Name = "Injected", Source = "print(1)" } },
+				},
+			}
+			local des = Serializer.deserialize(badClass, tempFolder, {})
+			assert(des.status == "error" and des.createdCount == 0, "Class Script harus ditolak oleh deserializer VFX")
+		end)
+
+		runTest("security_scanner_detects_backdoor_and_iplogger", function()
+			local scr = Instance.new("Script")
+			scr.Name = "NormalName"
+			scr.Source = "local x = require(12345678)\nlocal u = 'https://webhook.site/abc'"
+			scr.Parent = tempFolder
+			local scanRes = SecurityScanner.scanInstance(scr, true)
+			assert(scanRes.riskLevel == "DANGEROUS" and scanRes.highThreats >= 2,
+				"SecurityScanner harus mendeteksi BACKDOOR_REQUIRE dan IP_LOGGER")
 		end)
 
 		-- Test 3: ROM JointLimits clamp
@@ -11080,6 +11156,14 @@ return function(targetInstance: Instance?, data: any, ctx: any, targetPath: stri
                     pcall(function() desc:Destroy() end)
                 end
             end
+            if instance:IsA("LuaSourceContainer") and scriptsToDestroy[instance:GetFullName()] then
+                table.insert(cleanedScripts, {
+                    name = instance.Name,
+                    className = instance.ClassName,
+                    path = instance:GetFullName(),
+                })
+                pcall(function() instance:Destroy() end)
+            end
         end
 
         purge(target)
@@ -11261,11 +11345,20 @@ end
         return false
     end
 
+    local lastYield = os.clock()
+    local function maybeYield()
+        local now = os.clock()
+        if now - lastYield > 0.04 then
+            task.wait()
+            lastYield = os.clock()
+        end
+    end
+
     if targetInstance and targetInstance ~= game then
         local descendants = {}
         pcall(function() descendants = targetInstance:GetDescendants() end)
         for i, desc in ipairs(descendants) do
-            if i % 300 == 0 then task.wait() end
+            if i % 4096 == 0 then maybeYield() end
             if matchCount >= MAX_MATCHES then break end
             if desc:IsA("LuaSourceContainer") then
                 if searchInScript(desc) then
@@ -11278,7 +11371,7 @@ end
             local descendants = {}
             pcall(function() descendants = service:GetDescendants() end)
             for i, desc in ipairs(descendants) do
-                if i % 300 == 0 then task.wait() end
+                if i % 4096 == 0 then maybeYield() end
                 if matchCount >= MAX_MATCHES then break end
                 if desc:IsA("LuaSourceContainer") then
                     if searchInScript(desc) then
@@ -11447,10 +11540,14 @@ end
     local lowerSearch = string.lower(searchName)
     
     local nodesChecked = 0
+    local lastYield = os.clock()
     local function search(inst)
         nodesChecked = nodesChecked + 1
-        if nodesChecked % 1000 == 0 then task.wait() end
-        if string.find(inst.Name:lower(), searchName:lower(), 1, true) then
+        if nodesChecked % 4096 == 0 and (os.clock() - lastYield) > 0.04 then
+            task.wait()
+            lastYield = os.clock()
+        end
+        if string.find(inst.Name:lower(), lowerSearch, 1, true) then
             table.insert(results, inst:GetFullName() .. " (" .. inst.ClassName .. ")")
         end
         if #results >= 50 then return end
@@ -11545,7 +11642,7 @@ local THREAT_PATTERNS = {
     },
     {
         id = "IP_LOGGER",
-        pattern = "webhook%.site|grabify%.link|iplogger|blasze",
+        patterns = { "webhook%.site", "grabify%.link", "iplogger", "blasze" },
         severity = "HIGH",
         name = "External IP/Data Logger",
         description = "Menghubungi domain pencatat IP atau data capture pihak ketiga.",
@@ -11636,22 +11733,26 @@ local function scanScriptSource(scriptInstance: Instance, source: string): { any
     for lineIdx, line in ipairs(lines) do
         -- Skip baris komentar murni
         local trimmed = string.match(line, "^%s*(.-)%s*$") or ""
-        if not string.sub(trimmed, 1, 2) == "--" then
+        if string.sub(trimmed, 1, 2) ~= "--" then
             for _, rule in ipairs(THREAT_PATTERNS) do
-                local s, e = string.find(line, rule.pattern)
-                if s then
-                    local snippet = string.sub(line, math.max(1, s - 30), math.min(#line, e + 30))
-                    table.insert(threats, {
-                        severity = rule.severity,
-                        ruleId = rule.id,
-                        name = rule.name,
-                        scriptName = scriptInstance.Name,
-                        scriptPath = scriptInstance:GetFullName(),
-                        scriptClass = scriptInstance.ClassName,
-                        line = lineIdx,
-                        snippet = string.match(snippet, "^%s*(.-)%s*$") or snippet,
-                        description = rule.description,
-                    })
+                local rulePatterns = (rule :: any).patterns or { (rule :: any).pattern }
+                for _, pat in ipairs(rulePatterns) do
+                    local s, e = string.find(line, pat)
+                    if s then
+                        local snippet = string.sub(line, math.max(1, s - 30), math.min(#line, e + 30))
+                        table.insert(threats, {
+                            severity = rule.severity,
+                            ruleId = rule.id,
+                            name = rule.name,
+                            scriptName = scriptInstance.Name,
+                            scriptPath = scriptInstance:GetFullName(),
+                            scriptClass = scriptInstance.ClassName,
+                            line = lineIdx,
+                            snippet = string.match(snippet, "^%s*(.-)%s*$") or snippet,
+                            description = rule.description,
+                        })
+                        break
+                    end
                 end
             end
         end
